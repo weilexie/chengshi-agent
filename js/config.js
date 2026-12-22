@@ -1,4 +1,4 @@
-// 澄时 AI Agent 核心配置、评审账号、宁夏典型场景与算力套餐参数
+// 澄时智能日程助手核心配置、评审账号、宁夏典型场景与算力套餐参数
 
 export const AUTH_ACCOUNTS = {
   judge_nx2026: {
@@ -31,36 +31,36 @@ export const CARRIERS = {
   xingchen: {
     id: 'xingchen',
     name: '电信星辰',
-    fullName: '中国电信 · 星辰大模型（宁夏智算节点·意向接入）',
-    l1Model: 'TeleChat-Lite-12B',
-    l2Model: 'TeleChat-Pro-35B',
-    l1PricePerMillion: 0.9,
-    l2PricePerMillion: 3.2,
+    fullName: '中国电信星辰大模型（宁夏智算节点，意向接入）',
+    fastModel: 'TeleChat-Lite-12B',
+    planModel: 'TeleChat-Pro-35B',
+    fastPricePerMillion: 0.9,
+    planPricePerMillion: 3.2,
     latencyMs: [180, 620]
   },
   jiutian: {
     id: 'jiutian',
     name: '移动九天',
-    fullName: '中国移动 · 九天大模型（西部算力枢纽·意向接入）',
-    l1Model: 'Jiutian-Fast-13B',
-    l2Model: 'Jiutian-Plan-70B',
-    l1PricePerMillion: 1.0,
-    l2PricePerMillion: 3.6,
+    fullName: '中国移动九天大模型（西部算力枢纽，意向接入）',
+    fastModel: 'Jiutian-Fast-13B',
+    planModel: 'Jiutian-Plan-70B',
+    fastPricePerMillion: 1.0,
+    planPricePerMillion: 3.6,
     latencyMs: [210, 680]
   },
   yuanjing: {
     id: 'yuanjing',
     name: '联通元景',
-    fullName: '中国联通 · 元景大模型（银川算力中心·意向接入）',
-    l1Model: 'Yuanjing-Mini-7B',
-    l2Model: 'Yuanjing-Reasoning-34B',
-    l1PricePerMillion: 0.85,
-    l2PricePerMillion: 3.0,
+    fullName: '中国联通元景大模型（银川算力中心，意向接入）',
+    fastModel: 'Yuanjing-Mini-7B',
+    planModel: 'Yuanjing-Reasoning-34B',
+    fastPricePerMillion: 0.85,
+    planPricePerMillion: 3.0,
     latencyMs: [195, 640]
   }
 };
 
-export const BYOK_PRESETS = {
+export const LLM_PRESETS = {
   xingchen: {
     label: '电信星辰（OpenAI 兼容）',
     endpoint: 'https://api.teleai.com.cn/v1/chat/completions',
@@ -96,7 +96,7 @@ export const SUBSCRIPTION_PLANS = {
     quotaTokens: 3000000,
     quotaLabel: '300 万 Token / 月',
     badge: '个人轻创',
-    desc: '自然语言拆解、L0 规则冲突检测、单日历确认写入与日终复盘'
+    desc: '自然语言拆解、本地排期规则冲突检查、单日历确认写入与日终复盘'
   },
   pro: {
     id: 'pro',
@@ -105,26 +105,56 @@ export const SUBSCRIPTION_PLANS = {
     quotaTokens: 10000000,
     quotaLabel: '1,000 万 Token / 月',
     badge: '高频主理人',
-    desc: '含跨周多约束规划、深度工作锁定、多场景规则包与优先路由'
+    desc: '含跨周多条件规划、上午专注保护、多场景规则包与优先算力通道'
   },
   pilot50: {
     id: 'pilot50',
     name: '50 人试点包',
     priceCny: 0,
     quotaTokens: 1500000,
-    quotaLabel: '150 万 Token 帽 / 人',
+    quotaLabel: '150 万 Token 上限 / 人',
     badge: '银川 OPC 社区试点',
-    desc: '银川兴庆区龙虾 AI-OPC 社区 50 人标杆试点，达额柔性降级防误扣'
+    desc: '银川兴庆区龙虾 AI-OPC 社区 50 人标杆试点，额度用完自动切回规则保护防扣费'
   }
 };
 
 export const RULE_CATALOG = {
-  R01: { code: 'R01', name: '时间重叠检测', severity: 'critical', desc: '检测同一日历区间内的硬性时间碰撞，拒绝双重占位' },
-  R02: { code: 'R02', name: '出行缓冲检测', severity: 'warning', desc: '银川↔中卫跨市强制 120 分钟往返缓冲，同城外出强制 30 分钟缓冲' },
-  R03: { code: 'R03', name: '深度工作保护', severity: 'warning', desc: '锁定上午 09:00-11:00 连续深度工作窗，阻断低密度事务侵占' },
-  R04: { code: 'R04', name: '单日负荷上限', severity: 'warning', desc: '单日有效专注负荷不超过 6 小时（考试周降载模式不超过 4 小时）' },
-  R05: { code: 'R05', name: '前置依赖校验', severity: 'critical', desc: '基于 DAG 拓扑序校验子任务先后关系，避免前置未完即排后继' },
-  R06: { code: 'R06', name: '场景专属规则', severity: 'warning', desc: '考试周自动降低兼职负荷；电商直播开播前强制预留 120 分钟备货窗口' }
+  overlap: {
+    code: 'overlap',
+    name: '时间重叠检查',
+    severity: 'critical',
+    desc: '检查同一时间段内的硬性撞车，避免同时安排两件事'
+  },
+  travel_buffer: {
+    code: 'travel_buffer',
+    name: '通勤缓冲检查',
+    severity: 'warning',
+    desc: '银川往返中卫等跨市出行预留 120 分钟通勤，同城外出预留 30 分钟通勤'
+  },
+  focus_window: {
+    code: 'focus_window',
+    name: '上午专注保护',
+    severity: 'warning',
+    desc: '守住上午 09:00-11:00 连续专注时间，避免琐碎杂务挤占'
+  },
+  daily_limit: {
+    code: 'daily_limit',
+    name: '每日工时上限',
+    severity: 'warning',
+    desc: '单日有效工作安排不超过 6 小时（考试周减负模式不超过 5 小时）'
+  },
+  task_order: {
+    code: 'task_order',
+    name: '任务先后顺序',
+    severity: 'critical',
+    desc: '按前置步骤先后顺序校验排期，避免前置还没做完就排后续步骤'
+  },
+  scene_rule: {
+    code: 'scene_rule',
+    name: '场景专属规则',
+    severity: 'warning',
+    desc: '考试周自动减轻重度任务安排；电商直播开播前预留 120 分钟备货时间'
+  }
 };
 
 export const SCENARIO_PRESETS = {
@@ -132,7 +162,7 @@ export const SCENARIO_PRESETS = {
     id: 'opc_yinchuan',
     chipTitle: '银川 OPC 主理人',
     chipSub: '拍摄交付 + 直播 + 跨城中卫',
-    persona: '兴庆区龙虾 AI-OPC 社区 · 内容与本地生活主理人',
+    persona: '兴庆区龙虾 AI-OPC 社区内容与本地生活主理人',
     sceneMode: 'opc_intercity',
     prompt: '下周三前把银川某餐饮店的菜单拍摄交付，这周还有两场直播，周四要去中卫出差，上午 09:00-11:00 留给深度工作别挤占。',
     deepWorkWindow: [540, 660], // 09:00 - 11:00
@@ -141,7 +171,7 @@ export const SCENARIO_PRESETS = {
         id: 'evt_opc_1',
         title: '园区 OPC 晨间对接会',
         dayIndex: 0,
-        startMin: 690, // 11:30（与 09:00-11:00 间隔 30 分钟，满足 R02 同城缓冲）
+        startMin: 690, // 11:30（与 09:00-11:00 间隔 30 分钟，满足同城通勤缓冲）
         endMin: 735,   // 12:15
         location: '兴庆区园区',
         locationType: 'local',
@@ -151,7 +181,7 @@ export const SCENARIO_PRESETS = {
       },
       {
         id: 'evt_opc_2',
-        title: '品牌短视频深度剪辑',
+        title: '品牌短视频专注剪辑',
         dayIndex: 0,
         startMin: 540, // 09:00
         endMin: 660,   // 11:00
@@ -217,10 +247,10 @@ export const SCENARIO_PRESETS = {
   student_nx: {
     id: 'student_nx',
     chipTitle: '银川高校轻创业者',
-    chipSub: '考试周降载 + 路演 + 兼职',
-    persona: '银川高校轻创团队 · 课赛企并行学生主理人',
+    chipSub: '考试周减负 + 路演 + 兼职',
+    persona: '银川高校轻创团队课赛企并行学生主理人',
     sceneMode: 'exam_week',
-    prompt: '本周五前要交互联网+路演初稿和答辩 PPT，周三有两门期末考试，周六早班兼职，周二下午小组彩排别被占，上午留深度工作。',
+    prompt: '本周五前要交互联网+路演初稿和答辩 PPT，周三有两门期末考试，周六早班兼职，周二下午小组彩排别被占，上午留专注时段。',
     deepWorkWindow: [540, 660],
     existingEvents: [
       {
@@ -304,9 +334,9 @@ export const SCENARIO_PRESETS = {
     id: 'merchant_yc',
     chipTitle: '银川商圈小微商户主',
     chipSub: '批发进货 + 直播备货 + 看样',
-    persona: '银川兴庆商圈实体店 · 门店经营与直播带货主理人',
+    persona: '银川兴庆商圈实体店门店经营与直播带货主理人',
     sceneMode: 'livestream_prep',
-    prompt: '明天早上去批发市场进货，后天晚上八点直播带货，客户周六上午十点到店看样，还要安排盘点备货和写直播脚本，上午留深度工作。',
+    prompt: '明天早上去批发市场进货，后天晚上八点直播带货，客户周六上午十点到店看样，还要安排盘点备货和写直播脚本，上午留专注时段。',
     deepWorkWindow: [540, 660],
     existingEvents: [
       {
@@ -348,7 +378,7 @@ export const SCENARIO_PRESETS = {
     ],
     overdueSeedTask: {
       id: 'task_seed_mer',
-      title: '直播间爆款 SKU 价格牌与链接核对',
+      title: '直播间爆款商品价格牌与链接核对',
       dayIndex: 0,
       startMin: 900, // 15:00
       endMin: 960,   // 16:00
@@ -368,16 +398,16 @@ export const UNDERCONSTRAINED_DEMO_PROMPT = '帮我安排一下产品方案撰�
 
 export const DELAY_REASON_TAGS = [
   '客户微信临时改期',
-  '跨城/同城通勤低估',
-  '深度工作被消息打断',
-  '前置备货工序未拆透',
-  '单任务耗时估计偏紧',
-  '考试/固定课表挤占'
+  '跨城或同城通勤低估',
+  '上午专注被消息打断',
+  '前期备货步骤没拆细',
+  '单任务耗时估得太紧',
+  '考试或固定课表挤占'
 ];
 
 export const VOUCHER_POLICY = {
   effectiveDate: '2026-11-30',
   discountRate: 0.20,
-  policyName: '宁夏算力券新政（2026-11-30 施行 · 企业聚合采购 20% 抵扣口径）',
-  note: '算力券仅抵扣推理 Token 算力部分，软件订阅费照常收取；当前处于意向接洽测算口径，未签约前展示内部账本测算值。'
+  policyName: '宁夏算力券新政（2026-11-30 施行，企业聚合采购 20% 抵扣口径）',
+  note: '算力券仅抵扣推理算力费用，软件订阅费照常收取；当前展示内部账本测算值。'
 };

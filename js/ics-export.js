@@ -1,4 +1,4 @@
-// RFC 5545 标准 .ics 日历文件生成与导出引擎
+// RFC 5545 标准 .ics 日历文件生成与导出模块
 
 import { WEEK_DAYS } from './config.js';
 
@@ -39,7 +39,7 @@ export function generateIcsContent(events, calendarName = '澄时智能日程') 
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//ChengShi//Smart Schedule AI Agent//CN',
+    'PRODID:-//ChengShi//Smart Schedule Assistant//CN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeIcsText(calendarName)}`,
@@ -64,9 +64,9 @@ export function generateIcsContent(events, calendarName = '澄时智能日程') 
     const dtEnd = formatLocalDateTime(dayObj.isoDate, ev.endMin);
     const descParts = [
       ev.fixed ? '来源：已有固定日程' : '来源：澄时确认写入日程',
-      ev.txnId ? `确认事务号：${ev.txnId}` : null,
-      ev.isDeepWork ? '属性：深度工作保护块' : null,
-      ev.ruleNote ? `规则说明：${ev.ruleNote}` : null
+      ev.txnId ? `确认编号：${ev.txnId}` : null,
+      ev.isDeepWork ? '属性：上午专注保护时段' : null,
+      ev.ruleNote ? `排期说明：${ev.ruleNote}` : null
     ].filter(Boolean);
 
     const alarmTrigger = ev.locationType === 'intercity' ? '-PT120M' : '-PT30M';

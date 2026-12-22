@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>澄时 · 智能日程与任务管理 AI Agent</title>
+  <title>澄时 智能日程与任务管理助手</title>
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
   <link rel="stylesheet" href="./assets/styles.css" />
 </head>
@@ -16,7 +16,7 @@
         <div>
           <div class="login-badge">
             <span class="login-badge-dot"></span>
-            <span>2026 宁夏算力+AI Agent 应用创新大赛 · OPC 轻创赛道</span>
+            <span>2026 宁夏算力+AI Agent 应用创新大赛 OPC 轻创赛道</span>
           </div>
 
           <div class="login-hero-row">
@@ -44,42 +44,42 @@
             </div>
             <div>
               <h1 class="login-title">澄时</h1>
-              <p class="login-subtitle">澄时 · 智能日程与任务管理 AI Agent</p>
+              <p class="login-subtitle">智能日程与任务管理助手</p>
             </div>
           </div>
 
           <p class="login-tagline">
-            面向一人公司（OPC）、高校轻创业者与商圈小微商户主的个人效率智能体。
-            将自然语言目标经由定向澄清、DAG 拆解、L0 确定性规则冲突仲裁、多草案确认写入及三键跟进与日终复盘，稳妥落入系统日历。
+            面向一人公司（OPC）、高校轻创业者与商圈小微商户的个人效率助手。
+            直接用大白话说出目标，澄时就会自动补齐关键信息、拆出执行步骤、检查时间冲突并生成三套排期方案，经你确认后再写入日历，配合日常跟进与晚间 3 分钟复盘，把每一天安排清楚。
           </p>
 
           <div class="login-pillars">
             <div class="pillar-item">
-              <strong>L0 确定性规则引擎 · 0 Token</strong>
-              <span>6 条可解释规则覆盖重叠、跨城/同城缓冲、深度工作保护与场景降载</span>
+              <strong>本地规则检查，免 Token</strong>
+              <span>6 条实用排期规则，覆盖时间重叠、通勤留白、上午专注保护与场景适配</span>
             </div>
             <div class="pillar-item">
-              <strong>人工确认写入 · 一键无损撤销</strong>
-              <span>未确认前正式日历零改动，写入生成防重事务号，随时撤回</span>
+              <strong>先确认再写入，一键可撤回</strong>
+              <span>点击确认前正式日历零改动，写入生成防重复确认编号，随时无损还原</span>
             </div>
             <div class="pillar-item">
-              <strong>三级算力路由 · 柔性降级保护</strong>
-              <span>约八成高频操作由规则消化，额度耗尽自动保留规则守护不宕机</span>
+              <strong>三档智能分流，满额自动保护</strong>
+              <span>约八成日常操作由本地规则秒级处理，额度用完暂停大模型，规则守护不停机</span>
             </div>
             <div class="pillar-item">
-              <strong>宁夏算力生态 · 透明 Token 账本</strong>
-              <span>意向兼容星辰/九天/元景多通道，内置 2026-11-30 算力券测算</span>
+              <strong>宁夏算力生态，用量账单透明</strong>
+              <span>支持切换星辰、九天、元景算力通道，内置 2026-11-30 算力券 20% 抵扣测算</span>
             </div>
           </div>
         </div>
 
         <div class="login-meta-foot">
           <div class="login-meta-row">
-            <span>研发团队：清华大学 · 上海交通大学联合团队（谢炜乐、王梅梅）</span>
+            <span>研发团队：清华大学与上海交通大学联合团队（谢炜乐、王梅梅）</span>
           </div>
           <div class="login-meta-row">
             <span>试点载体：银川龙虾 AI-OPC 社区 50 人标杆</span>
-            <span>最小权限 · 日历数据不外传</span>
+            <span>最小权限，日历数据不外传</span>
           </div>
         </div>
       </div>
@@ -113,7 +113,7 @@
 
         <div style="margin-top: 18px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">
           备用社区试点账号：<code>opc_yinchuan</code> / <code>ChengShi@2026</code><br />
-          默认内置混合中文解析与确定性求解引擎，开箱即用；登录后亦可在右上角配置实时大模型接口（BYOK）。
+          默认内置中文解析与本地规则排期引擎，开箱即用；登录后也可在右上角接入自定义大模型接口。
         </div>
       </div>
     </div>
@@ -148,7 +148,7 @@
         <span class="brand-divider"></span>
         <div id="mode-pill" class="mode-pill">
           <span class="mode-dot"></span>
-          <span id="mode-pill-text">三级路由在线 · L0 规则守护</span>
+          <span id="mode-pill-text">智能分流在线，本地规则守护中</span>
         </div>
       </div>
 
@@ -162,29 +162,29 @@
           <span id="badge-tab-execution" class="tab-badge alert">1</span>
         </button>
         <button type="button" class="nav-tab" data-tab="tokens" role="tab">
-          Token 计量与算力路由台
+          Token 用量与算力管理
           <span id="badge-tab-tokens" class="tab-badge tabular">2%</span>
         </button>
       </nav>
 
       <div class="topbar-right">
-        <select id="carrier-select" class="carrier-select" title="切换意向算力通道">
+        <select id="carrier-select" class="carrier-select" title="切换算力通道">
           <option value="xingchen">算力通道：电信星辰</option>
           <option value="jiutian">算力通道：移动九天</option>
           <option value="yuanjing">算力通道：联通元景</option>
         </select>
 
-        <button type="button" id="btn-undo-commit" class="btn btn-outline btn-sm" disabled title="无损撤销最近一次正式写入">
-          一键撤销上次写入
+        <button type="button" id="btn-undo-commit" class="btn btn-outline btn-sm" disabled title="无损撤回最近一次正式写入">
+          一键撤回上次写入
         </button>
         <button type="button" id="btn-export-ics" class="btn btn-outline btn-sm" title="导出符合 RFC 5545 标准的日历文件">
-          导出 .ics
+          导出 .ics 日历
         </button>
         <button type="button" id="btn-open-sync" class="btn btn-ghost btn-sm" title="系统日历与开放接口同步说明">
           日历同步
         </button>
-        <button type="button" id="btn-open-byok" class="btn btn-ghost btn-sm" title="可选配置实时大模型 API 接口">
-          模型设置
+        <button type="button" id="btn-open-llm" class="btn btn-ghost btn-sm" title="可选接入自定义远程大模型接口">
+          接入大模型
         </button>
 
         <span class="user-chip" id="topbar-user-chip">judge_nx2026</span>
@@ -192,26 +192,26 @@
       </div>
     </header>
 
-    <!-- 100% 额度耗尽柔性降级提示横幅 -->
+    <!-- 100% 额度用完满额保护提示横幅 -->
     <div id="degrade-banner" class="degrade-banner hidden">
       <div>
-        <strong>柔性降级保护已生效（月度 Token 额度已达 100%）：</strong>
-        已自动暂停 L2 远程大模型复杂规划以避免意外超额计费；L0 确定性规则引擎仍 100% 正常提供冲突检测、简化排期、未完成三键改期与日终复盘（0 Token 消耗）。
+        <strong>满额保护模式已生效（本月 Token 额度已用完）：</strong>
+        已自动暂停深度规划大模型调用以避免额外扣费；本地排期规则仍 100% 正常提供冲突检查、基础排期、未完成任务三键改期与日终复盘（免 Token 消耗）。
       </div>
       <div style="display:flex; gap:8px; flex-shrink:0;">
         <button type="button" id="btn-banner-upgrade" class="btn btn-primary btn-sm">切换专业版 / 恢复额度</button>
-        <button type="button" id="btn-banner-goto-token" class="btn btn-outline btn-sm">查看算力台</button>
+        <button type="button" id="btn-banner-goto-token" class="btn btn-outline btn-sm">查看用量账单</button>
       </div>
     </div>
 
     <!-- 主体双栏 -->
     <main class="workspace-body">
-      <!-- 左侧：智能对话与目标感知控制台 -->
+      <!-- 左侧：日程目标输入与多轮确认台 -->
       <aside class="chat-pane">
         <div class="chat-header">
           <div class="chat-header-top">
-            <span class="chat-header-title">目标感知与定向澄清台</span>
-            <span class="chat-header-sub">≤2 轮澄清 · 支持任意中文输入</span>
+            <span class="chat-header-title">日程目标输入与多轮确认</span>
+            <span class="chat-header-sub">最多 2 轮确认，支持任意中文</span>
           </div>
           <div class="scenario-chips" id="scenario-chips">
             <button type="button" class="scenario-chip active" data-scenario="opc_yinchuan">
@@ -227,8 +227,8 @@
               <span class="scenario-chip-sub">批发进货 + 直播备货 + 到店看样</span>
             </button>
             <button type="button" class="scenario-chip" data-scenario="clarify_demo">
-              <span class="scenario-chip-title">体验欠约束追问</span>
-              <span class="scenario-chip-sub">缺截止日/约束 → 触发 1-2 轮澄清</span>
+              <span class="scenario-chip-title">体验补充信息追问</span>
+              <span class="scenario-chip-sub">缺截止或要求，1-2 轮确认</span>
             </button>
           </div>
         </div>
@@ -241,11 +241,11 @@
               id="goal-input"
               class="composer-input"
               rows="2"
-              placeholder="输入任意中文日程目标，如：周五前交付客户宣传片，周三下午要去金凤区开会，上午留给深度工作…"
+              placeholder="输入任意中文日程目标，如：周五前交付客户宣传片，周三下午要去金凤区开会，上午留给专注工作..."
             ></textarea>
             <div class="composer-foot">
-              <span id="composer-status-hint" class="composer-hint">Enter 发送 · 自动抽取时间/地点/精力约束</span>
-              <button type="button" id="btn-send-goal" class="btn btn-primary btn-sm">解析并求解</button>
+              <span id="composer-status-hint" class="composer-hint">Enter 发送，自动识别时间、地点与专注需求</span>
+              <button type="button" id="btn-send-goal" class="btn btn-primary btn-sm">生成排期方案</button>
             </div>
           </div>
         </div>
@@ -255,14 +255,14 @@
       <section class="main-pane">
         <!-- 视图 1：周历与排期对比 -->
         <div id="view-calendar" class="view-section">
-          <!-- 冲突诊断报告卡片 -->
+          <!-- 冲突检查报告卡片 -->
           <div id="conflict-panel" class="panel-card" style="margin-bottom: 14px;">
             <div class="panel-head">
               <h3 class="panel-title">
-                L0 确定性规则冲突诊断报告
-                <span class="tier-pill tier-L0">R01-R06 规则引擎 · 0 Token</span>
+                排期规则冲突检查报告
+                <span class="tier-pill tier-rule">6 条核心规则，免 Token</span>
               </h3>
-              <span id="conflict-meta" class="panel-sub tabular">点击左侧场景或输入目标后自动运行全量规则碰撞检测</span>
+              <span id="conflict-meta" class="panel-sub tabular">点击左侧场景或输入目标后，自动运行全部 6 条排期规则检查</span>
             </div>
             <div id="conflict-body"></div>
           </div>
@@ -271,15 +271,15 @@
           <div id="plans-panel" class="panel-card hidden" style="margin-bottom: 14px;">
             <div class="panel-head">
               <h3 class="panel-title">
-                多目标排期草案对比
-                <span id="solve-time-pill" class="mini-badge mint tabular">求解耗时 1.2 ms</span>
+                三套排期方案对比
+                <span id="solve-time-pill" class="mini-badge mint tabular">本地求解耗时 1.2 ms</span>
               </h3>
-              <span class="panel-sub">切换方案时下方周视图实时联动预览虚线草稿块，确认前正式日程零变更</span>
+              <span class="panel-sub">切换方案时下方周历实时用虚线预览安排，点击确认前正式日程零变更</span>
             </div>
             <div id="plans-grid" class="plans-grid"></div>
             <div id="confirm-bar" class="confirm-bar">
               <div class="confirm-bar-note" id="confirm-bar-text">
-                草稿预览中 · 尚未写入正式日程
+                草稿预览中，尚未写入正式日程
                 <span>请核对下方虚线时间块后点击右侧按钮确认写入</span>
               </div>
               <div style="display:flex; gap:8px; align-items:center;">
@@ -297,7 +297,7 @@
                 <span id="txn-status-badge" class="mini-badge slate hidden"></span>
               </h3>
               <div class="calendar-legend">
-                <span class="legend-item"><span class="legend-swatch swatch-deep"></span>深度工作保护窗 (09:00-11:00)</span>
+                <span class="legend-item"><span class="legend-swatch swatch-deep"></span>上午专注保护 (09:00-11:00)</span>
                 <span class="legend-item"><span class="legend-swatch swatch-fixed"></span>已有固定日程</span>
                 <span class="legend-item"><span class="legend-swatch swatch-confirmed"></span>澄时确认写入</span>
                 <span class="legend-item"><span class="legend-swatch swatch-draft"></span>草稿预览（未写入）</span>
@@ -311,14 +311,14 @@
         <!-- 视图 2：执行跟进与日终复盘 -->
         <div id="view-execution" class="view-section hidden">
           <div class="exec-layout">
-            <!-- 左：执行监护 + 未完成三键升级 -->
+            <!-- 左：执行跟进 + 未完成三键处理 -->
             <div>
               <div id="escalation-container"></div>
               <div class="panel-card">
                 <div class="panel-head">
                   <h3 class="panel-title">
                     本周执行任务清单
-                    <span class="tier-pill tier-L0">自动跟进 · 0 Token</span>
+                    <span class="tier-pill tier-rule">自动跟进，免 Token</span>
                   </h3>
                   <span id="task-count-sub" class="panel-sub tabular"></span>
                 </div>
@@ -331,7 +331,7 @@
               <div class="panel-head">
                 <h3 class="panel-title">
                   日终 3 分钟复盘简报
-                  <span class="tier-pill tier-L0">模板填充 · 0 Token</span>
+                  <span class="tier-pill tier-rule">本地模板生成，免 Token</span>
                 </h3>
                 <button type="button" id="btn-copy-eod" class="btn btn-outline btn-sm">一键复制复盘简报</button>
               </div>
@@ -340,14 +340,14 @@
 
               <div style="margin-bottom: 12px;">
                 <div style="font-size: 13px; font-weight: 700; color: var(--brand-primary); margin-bottom: 4px;">
-                  延误与打断归因标签（点击勾选，沉淀明日规则权重）
+                  延误与打断原因标签（点击勾选，自动优化明日排期建议）
                 </div>
                 <div id="delay-reason-tags" class="reason-tags"></div>
               </div>
 
               <div>
                 <div style="font-size: 13px; font-weight: 700; color: var(--brand-primary); margin-bottom: 4px;">
-                  明日三件核心事（按前置依赖与深度窗优先级自动提炼）
+                  明日三件核心事（按任务先后与上午专注窗自动排序）
                 </div>
                 <div id="tomorrow-top3" class="tomorrow-list"></div>
               </div>
@@ -357,16 +357,16 @@
           </div>
         </div>
 
-        <!-- 视图 3：Token 计量与三级算力路由台 -->
+        <!-- 视图 3：Token 用量与算力管理 -->
         <div id="view-tokens" class="view-section hidden">
           <div id="token-kpi-row" class="token-kpi-row" style="margin-bottom: 14px;"></div>
 
           <div class="token-mid-grid" style="margin-bottom: 14px;">
-            <!-- 左：套餐切换与 70%/90%/100% 柔性降级控制 -->
+            <!-- 左：套餐切换与 70%/90%/100% 满额保护控制 -->
             <div class="panel-card">
               <div class="panel-head">
-                <h3 class="panel-title">套餐额度与柔性降级保护</h3>
-                <span class="panel-sub">内部账本计量 · 防意外扣费</span>
+                <h3 class="panel-title">套餐额度与满额保护机制</h3>
+                <span class="panel-sub">实时透明记账，防止意外扣费</span>
               </div>
 
               <div id="plan-tier-selector" class="tier-selector-grid"></div>
@@ -374,12 +374,12 @@
               <div id="alert-status-box" class="alert-status-box"></div>
 
               <div style="font-size: 12px; font-weight: 700; color: var(--text-sub); margin-bottom: 7px;">
-                阈值与柔性降级现场演练：
+                额度提醒与满额保护现场演练：
               </div>
               <div class="sim-btn-row">
                 <button type="button" class="btn btn-outline btn-sm" data-sim-ratio="0.72">模拟 70% 黄线提醒</button>
                 <button type="button" class="btn btn-warn btn-sm" data-sim-ratio="0.92">模拟 90% 橙线预警</button>
-                <button type="button" id="btn-sim-exhaust" class="btn btn-danger btn-sm" data-sim-ratio="1.0">模拟额度耗尽（柔性降级）</button>
+                <button type="button" id="btn-sim-exhaust" class="btn btn-danger btn-sm" data-sim-ratio="1.0">模拟额度用完（切回规则保护）</button>
                 <button type="button" id="btn-sim-reset" class="btn btn-outline btn-sm" data-sim-ratio="0">恢复正常额度</button>
               </div>
             </div>
@@ -405,31 +405,31 @@
                   <input id="rng-v-price" type="range" min="1.0" max="6.0" step="0.1" value="3.5" />
                 </div>
                 <div class="slider-field">
-                  <label>综合月均客单价 <strong id="lbl-v-arpu" class="tabular">¥44 / 人</strong></label>
-                  <input id="rng-v-arpu" type="range" min="29" max="79" step="5" value="44" />
+                  <label>综合月均客单价 <strong id="lbl-v-fee" class="tabular">¥44 / 人</strong></label>
+                  <input id="rng-v-fee" type="range" min="29" max="79" step="5" value="44" />
                 </div>
               </div>
 
               <div id="voucher-chart-svg"></div>
               <div id="voucher-result-grid" class="voucher-result-grid"></div>
               <div class="voucher-note">
-                按 2026-11-30 宁夏算力券新政企业聚合采购 20% 抵扣测算（单客另含 ¥2.2/月 通道与存储变动成本）：算力券仅作用于 Token 推理算力，功能订阅费照常收取；当前属意向接洽测算口径。
+                按 2026-11-30 宁夏算力券新政企业聚合采购 20% 抵扣测算（单人另含 ¥2.2/月 通道与存储变动成本）：算力券仅抵扣推理算力费用，软件订阅费照常收取；满额保护机制确保重度使用也不亏本。
               </div>
             </div>
           </div>
 
-          <!-- 实时三级路由 Token 审计账本 -->
+          <!-- 实时算力分流与用量明细表 -->
           <div class="panel-card">
             <div class="panel-head">
               <h3 class="panel-title">
-                实时三级算力路由审计账本
+                实时算力分流与用量明细
                 <span id="ledger-count-badge" class="mini-badge slate tabular">0 条记录</span>
               </h3>
-              <div style="display:flex; gap:6px; align-items:center;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 <button type="button" class="btn btn-outline btn-sm ledger-filter-btn active" data-filter="ALL">全部</button>
-                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="L0">仅 L0 规则 (0 Token)</button>
-                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="L1">L1 轻量档</button>
-                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="L2">L2 规划档</button>
+                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="rule">本地规则（免 Token）</button>
+                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="fast">轻量模型</button>
+                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="plan">深度规划模型</button>
                 <button type="button" id="btn-export-ledger" class="btn btn-outline btn-sm">导出对账 JSON</button>
               </div>
             </div>
@@ -437,9 +437,9 @@
               <table class="ledger-table">
                 <thead>
                   <tr>
-                    <th>时间戳</th>
-                    <th>请求动作</th>
-                    <th>路由层</th>
+                    <th>时间</th>
+                    <th>操作内容</th>
+                    <th>处理档位</th>
                     <th>算力通道与模型</th>
                     <th>输入 / 输出 Token</th>
                     <th>耗时</th>
@@ -452,28 +452,28 @@
           </div>
         </div>
         <footer class="workspace-foot">
-          <span>澄时 · 智能日程与任务管理 AI Agent</span>
-          <span>清华大学 · 上海交通大学联合团队（谢炜乐、王梅梅）</span>
+          <span>澄时 智能日程与任务管理助手</span>
+          <span>清华大学与上海交通大学联合团队（谢炜乐、王梅梅）</span>
         </footer>
       </section>
     </main>
   </div>
 
-  <!-- ======================== 弹窗：可选实时大模型 BYOK 设置 ======================== -->
-  <div id="modal-byok" class="modal-backdrop hidden">
+  <!-- ======================== 弹窗：可选接入自定义大模型接口 ======================== -->
+  <div id="modal-llm" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>可选实时大模型接入（BYOK 设置）</h3>
-        <button type="button" class="btn btn-ghost btn-sm modal-close" data-close="modal-byok">关闭</button>
+        <h3>接入自定义大模型接口（自带密钥接入）</h3>
+        <button type="button" class="btn btn-ghost btn-sm modal-close" data-close="modal-llm">关闭</button>
       </div>
       <p style="margin: 0 0 14px; font-size: 12.5px; color: var(--text-sub); line-height: 1.6;">
-        默认开箱即用，内置“混合中文约束解析 + L0 确定性规则求解引擎”，无需 API Key 即可完整运行全部功能。
-        如需在 L2 复杂规划节点实时调用远程大模型，可填入任意 OpenAI 兼容接口（密钥仅存储于当前浏览器本地，不上传任何第三方服务器）。
+        默认开箱即用，内置中文解析与本地规则排期引擎，无需填写任何密钥即可完整运行全部功能。
+        如需在复杂任务拆解环节调用你自己的远程大模型，可填入任意 OpenAI 兼容接口（密钥仅保存在当前浏览器本地，不上传第三方服务器）。
       </p>
 
       <div class="field-group">
-        <label class="field-label" for="byok-preset">快捷厂商模板</label>
-        <select id="byok-preset" class="field-input">
+        <label class="field-label" for="llm-preset">快捷厂商模板</label>
+        <select id="llm-preset" class="field-input">
           <option value="xingchen">电信星辰（OpenAI 兼容格式）</option>
           <option value="jiutian">移动九天（OpenAI 兼容格式）</option>
           <option value="yuanjing">联通元景（OpenAI 兼容格式）</option>
@@ -483,53 +483,53 @@
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="byok-endpoint">接口端点 URL</label>
-        <input id="byok-endpoint" class="field-input" type="url" placeholder="https://.../v1/chat/completions" />
+        <label class="field-label" for="llm-endpoint">接口端点 URL</label>
+        <input id="llm-endpoint" class="field-input" type="url" placeholder="https://.../v1/chat/completions" />
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="byok-model">模型名称</label>
-        <input id="byok-model" class="field-input" type="text" placeholder="例如 telechat-pro / deepseek-chat / qwen-plus" />
+        <label class="field-label" for="llm-model">模型名称</label>
+        <input id="llm-model" class="field-input" type="text" placeholder="例如 telechat-pro / deepseek-chat / qwen-plus" />
       </div>
 
       <div class="field-group">
-        <label class="field-label" for="byok-apikey">API Key</label>
-        <input id="byok-apikey" class="field-input" type="password" placeholder="sk-..." />
+        <label class="field-label" for="llm-apikey">API Key</label>
+        <input id="llm-apikey" class="field-input" type="password" placeholder="sk-..." />
       </div>
 
       <div class="field-group" style="display:flex; align-items:center; gap:8px;">
-        <input id="byok-enabled" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand-primary);" />
-        <label for="byok-enabled" style="font-size:13px; font-weight:600; cursor:pointer;">启用远程大模型参与 L2 复杂规划（超时或校验失败自动回退 L0 确定性引擎）</label>
+        <input id="llm-enabled" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand-primary);" />
+        <label for="llm-enabled" style="font-size:13px; font-weight:600; cursor:pointer;">启用远程大模型参与复杂任务拆解（超时或格式异常时自动切回本地规则引擎）</label>
       </div>
 
-      <div id="byok-test-result" class="alert-status-box hidden"></div>
+      <div id="llm-test-result" class="alert-status-box hidden"></div>
 
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top: 14px;">
-        <button type="button" id="btn-test-byok" class="btn btn-outline">测试接口连通性</button>
-        <button type="button" id="btn-save-byok" class="btn btn-primary">保存配置</button>
+        <button type="button" id="btn-test-llm" class="btn btn-outline">测试接口连通性</button>
+        <button type="button" id="btn-save-llm" class="btn btn-primary">保存配置</button>
       </div>
     </div>
   </div>
 
-  <!-- ======================== 弹窗：CalDAV 与系统日历同步说明 ======================== -->
+  <!-- ======================== 弹窗：系统日历导入与双向同步说明 ======================== -->
   <div id="modal-sync" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3>CalDAV / 开放日历双向同步配置</h3>
+        <h3>系统日历导入与双向同步配置</h3>
         <button type="button" class="btn btn-ghost btn-sm modal-close" data-close="modal-sync">关闭</button>
       </div>
       <p style="margin: 0 0 10px; font-size: 12.5px; color: var(--text-sub); line-height: 1.6;">
-        澄时不替代手机自带日历，而是以标准 <strong>RFC 5545 (.ics)</strong> 与 <strong>CalDAV / OAuth 2.0 开放接口</strong> 作为目标入口与冲突仲裁层，在人工确认后安全回写系统日历。
+        澄时不替代手机自带日历，而是通过标准 <strong>RFC 5545 (.ics)</strong> 文件与 <strong>CalDAV / OAuth 2.0 开放接口</strong>，先帮你在排期前检查时间冲突，经你确认后再安全写回系统日历。
       </p>
 
       <div class="sync-step-list">
         <div class="sync-step">
           <strong>1. Apple iCloud / macOS / iOS 系统日历</strong>
-          <p>点击顶部“导出 .ics”双击即可导入；试点正式版通过 iCloud CalDAV 专用应用密码完成只读预检与确认回写，支持系统级 30 分钟/120 分钟原生提醒。</p>
+          <p>点击顶部“导出 .ics 日历”双击即可导入；试点正式版支持通过 iCloud CalDAV 专用应用密码读取已有安排并在确认后写回，支持系统级 30 分钟与 120 分钟原生提醒。</p>
         </div>
         <div class="sync-step">
           <strong>2. 华为 HarmonyOS / 小米 HyperOS 手机日历</strong>
-          <p>支持直接导入标准 .ics 订阅文件，或在系统日历账户中添加 CalDAV 订阅源（<code>https://cal.chengshi.agent/dav/{uid}</code>），零侵入读取已有日程防冲突。</p>
+          <p>支持直接导入标准 .ics 订阅文件，或在系统日历账户中添加 CalDAV 订阅源（<code>https://cal.chengshi.agent/dav/{uid}</code>），无侵入读取已有日程防撞车。</p>
         </div>
         <div class="sync-step">
           <strong>3. 飞书 / 钉钉 / 企业微信开放日历（可选）</strong>
@@ -538,8 +538,8 @@
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top: 14px;">
-        <span style="font-size:12px; color:var(--text-muted);">所有写入均携带防重事务号并支持一键撤销</span>
-        <button type="button" id="btn-modal-export-ics" class="btn btn-primary btn-sm">立即导出当前正式 .ics 文件</button>
+        <span style="font-size:12px; color:var(--text-muted);">所有正式写入均附带防重复确认编号，支持一键撤回</span>
+        <button type="button" id="btn-modal-export-ics" class="btn btn-primary btn-sm">立即导出当前正式 .ics 日历</button>
       </div>
     </div>
   </div>

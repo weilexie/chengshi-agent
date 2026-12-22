@@ -1,13 +1,11 @@
-// 中文自然语言意图与约束抽取引擎 + ≤2 轮定向澄清状态机 + 动态 DAG 任务拆解器
-
-import { WEEK_DAYS } from './config.js';
+// 中文自然语言意图与条件识别引擎 + 最多 2 轮信息确认 + 任务步骤拆解器
 
 const DAY_MAP = {
   '一': 0, '二': 1, '三': 2, '四': 3, '五': 4, '六': 5, '日': 6, '天': 6
 };
 
 /**
- * 解析中文自然语言中的时间、地点、固定活动、深度工作与场景特征
+ * 识别中文自然语言中的截止时间、地点、固定活动、专注时段与场景特征
  */
 export function extractConstraints(text) {
   const raw = (text || '').trim();
@@ -27,11 +25,11 @@ export function extractConstraints(text) {
     domain: 'general'
   };
 
-  // 1. 截止时间抽取
+  // 1. 截止时间识别
   if (/下周[一二三四五六日天]/.test(raw)) {
     const m = raw.match(/下周([一二三四五六日天])/);
     constraints.hasDeadline = true;
-    constraints.deadlineDayIndex = 5; // 下周初交付，本周六前完成全部主工序
+    constraints.deadlineDayIndex = 5; // 下周初交付，本周六前完成全部主步骤
     constraints.deadlineLabel = `下周${m[1]}前（本周内完成核心排期）`;
   } else if (/本周([一二三四五六日天])|这周([一二三四五六日天])|周([一二三四五六日天])前/.test(raw)) {
     const m = raw.match(/(?:本周|这周)?周([一二三四五六日天])(?:前|之前|截止)?/);
@@ -77,8 +75,8 @@ export function extractConstraints(text) {
     constraints.locations.push(...new Set(localMatches));
   }
 
-  // 3. 深度工作偏好
-  if (/深度工作|上午.*留|别挤占上午|不要占上午|09:00|9点到11点|专注时段/.test(raw)) {
+  // 3. 上午专注偏好识别
+  if (/深度工作|上午.*留|别挤占上午|不要占上午|09:00|9点到11点|专注时段|专注工作|专注干活/.test(raw)) {
     constraints.protectDeepWork = true;
     constraints.hasConstraints = true;
   }
@@ -130,12 +128,12 @@ export function extractConstraints(text) {
 }
 
 /**
- * 槽位完整度检查与 ≤2 轮定向澄清追问生成
+ * 关键信息完整度检查与最多 2 轮补充追问生成
  */
 export function evaluateClarificationNeed(mergedText, currentRound = 0) {
   const c = extractConstraints(mergedText);
 
-  // 硬上限：最多 2 轮澄清，第 2 轮后无论如何直接进入排期求解
+  // 硬上限：最多 2 轮确认，第 2 轮后无论如何直接进入排期求解
   if (currentRound >= 2) {
     if (!c.hasDeadline) {
       c.deadlineDayIndex = 4;
@@ -149,8 +147,8 @@ export function evaluateClarificationNeed(mergedText, currentRound = 0) {
     return {
       needsClarification: true,
       round: currentRound + 1,
-      missingSlot: 'deadline',
-      question: `已理解你的目标。为避免排期越界，请补充该目标的**最终截止时间**（第 ${currentRound + 1}/2 轮定向澄清）：`,
+      missingField: 'deadline',
+      question: `已明白你的目标。为了不耽误交稿，请补充一下这件事的**最终截止时间**（第 ${currentRound + 1}/2 轮确认）：`,
       quickReplies: [
         '本周五 18:00 前必须交付',
         '本周三下午前完成初稿',
@@ -164,12 +162,12 @@ export function evaluateClarificationNeed(mergedText, currentRound = 0) {
     return {
       needsClarification: true,
       round: currentRound + 1,
-      missingSlot: 'constraints',
-      question: `已锁定截止时间（${c.deadlineLabel}）。还需确认一项关键约束以便规则引擎做冲突避让（第 ${currentRound + 1}/2 轮定向澄清）：`,
+      missingField: 'constraints',
+      question: `已记下截止时间（${c.deadlineLabel}）。再确认一条时间要求，方便规则引擎帮你避开冲突（第 ${currentRound + 1}/2 轮确认）：`,
       quickReplies: [
-        '上午 09:00-11:00 留给深度工作，其余时段可灵活安排',
-        '周四需跨城去中卫出差，请留足 120 分钟往返缓冲',
-        '无额外固定约束，按每日不超过 6 小时均衡排期即可'
+        '上午 09:00-11:00 留给专注工作，其余时段灵活安排',
+        '周四需跨城去中卫出差，请留足 120 分钟往返通勤',
+        '没有额外要求，按每天不超过 6 小时均衡排期即可'
       ],
       constraints: c
     };
@@ -179,7 +177,7 @@ export function evaluateClarificationNeed(mergedText, currentRound = 0) {
 }
 
 /**
- * 动态 DAG 任务拆解器：为 3 类典型场景及任意自定义中文目标生成带前置依赖的 4-6 项子任务
+ * 任务步骤拆解器：为 3 类典型场景及任意自定义中文目标生成带先后顺序的 4-6 项子任务
  */
 export function decomposeGoalToTasks(constraints, existingEvents = []) {
   const deadline = Math.min(6, Math.max(1, constraints.deadlineDayIndex || 4));
@@ -199,7 +197,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: [],
         deadlineDayIndex: Math.min(deadline, 2),
-        // 朴素初排故意落在周二上午 09:30（触发 R03 侵占深度工作）
+        // 初始顺排故意落在周二上午 09:30（触发上午专注保护提醒）
         naiveSlot: { dayIndex: 1, startMin: 570 }
       },
       {
@@ -213,7 +211,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: ['t_opc_1'],
         deadlineDayIndex: Math.min(deadline, 2),
-        // 朴素初排早于踩点结束（触发 R05 依赖倒挂）
+        // 初始顺排早于踩点结束（触发任务先后顺序冲突）
         naiveSlot: { dayIndex: 1, startMin: 540 }
       },
       {
@@ -227,7 +225,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: ['t_opc_2'],
         deadlineDayIndex: Math.min(deadline, 4),
-        // 朴素初排撞上周四中卫出差（触发 R01 + R02 + R06）
+        // 初始顺排撞上周四中卫出差（触发时间重叠、通勤缓冲与跨城保护）
         naiveSlot: { dayIndex: 3, startMin: 840 }
       },
       {
@@ -241,12 +239,11 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 2,
         dependsOn: [],
         deadlineDayIndex: 1,
-        // 朴素初排压在周二直播前与深工窗冲突
         naiveSlot: { dayIndex: 1, startMin: 1080 }
       },
       {
         id: 't_opc_5',
-        title: '菜单成片深度精修与调色排版',
+        title: '菜单成片精修与调色排版',
         durationMin: 120,
         location: '工作室',
         locationType: 'base',
@@ -255,7 +252,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 2,
         dependsOn: ['t_opc_3'],
         deadlineDayIndex: Math.min(deadline, 5),
-        // 朴素初排放在周四晚间紧接中卫返程（触发 R02 跨城 120 分钟缓冲不足 + R04 过载）
+        // 初始顺排放在周四晚间紧接中卫返程（触发跨城 120 分钟通勤不足与单日过载）
         naiveSlot: { dayIndex: 3, startMin: 1020 }
       },
       {
@@ -274,7 +271,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
     ];
   }
 
-  // 场景 2：银川高校大学生轻创业者（考试周降载 + 互联网+路演 + 兼职）
+  // 场景 2：银川高校大学生轻创业者（考试周减负 + 互联网+路演 + 兼职）
   if (constraints.domain === 'student_exam') {
     return [
       {
@@ -288,7 +285,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: [],
         deadlineDayIndex: 1,
-        naiveSlot: { dayIndex: 0, startMin: 870 } // 撞周一专业课 R01
+        naiveSlot: { dayIndex: 0, startMin: 870 } // 撞周一专业课
       },
       {
         id: 't_stu_2',
@@ -301,7 +298,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: ['t_stu_1'],
         deadlineDayIndex: 3,
-        // 朴素初排放在周二夜里到 21:30 考前熬夜（触发 R06 考试周考前降载）
+        // 初始顺排放在周二夜里到 21:30 考前熬夜（触发考试周减负提醒）
         naiveSlot: { dayIndex: 1, startMin: 1140 }
       },
       {
@@ -315,40 +312,40 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 2,
         dependsOn: ['t_stu_2'],
         deadlineDayIndex: 4,
-        // 朴素初排放在周三考试日（触发 R06 考试周降载 + R04 单日负荷过载）
+        // 初始顺排放在周三考试日（触发考试周减负与单日工时超限）
         naiveSlot: { dayIndex: 2, startMin: 1020 }
       },
       {
         id: 't_stu_4',
         title: '路演逐字稿精修与模拟问答演练',
         durationMin: 60,
-        location: '宿舍/自习室',
+        location: '宿舍或自习室',
         locationType: 'base',
         category: 'prep',
         isDeepWork: false,
         priority: 2,
         dependsOn: ['t_stu_3'],
         deadlineDayIndex: 4,
-        // 朴素初排侵占周五上午深度工作（触发 R03）
+        // 初始顺排占用了周五上午专注时段
         naiveSlot: { dayIndex: 4, startMin: 570 }
       },
       {
         id: 't_stu_5',
         title: '路演材料终审与系统提交归档',
         durationMin: 45,
-        location: '宿舍/自习室',
+        location: '宿舍或自习室',
         locationType: 'base',
         category: 'delivery',
         isDeepWork: false,
         priority: 3,
         dependsOn: ['t_stu_4'],
         deadlineDayIndex: 4,
-        naiveSlot: { dayIndex: 4, startMin: 540 } // 晚于 t_stu_4 导致 R05
+        naiveSlot: { dayIndex: 4, startMin: 540 } // 晚于前置任务导致顺序冲突
       }
     ];
   }
 
-  // 场景 3：银川商圈小微商户主（进货 + 直播备货 120min + 客户看样）
+  // 场景 3：银川商圈小微商户主（进货 + 直播备货 120 分钟 + 客户看样）
   if (constraints.domain === 'merchant_live') {
     return [
       {
@@ -362,12 +359,11 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: [],
         deadlineDayIndex: 1,
-        // 朴素初排侵占周二上午深工窗（R03）
         naiveSlot: { dayIndex: 1, startMin: 540 }
       },
       {
         id: 't_mer_2',
-        title: '门店货品清点、SKU 上架与库存盘点',
+        title: '门店货品清点、货架上架与库存盘点',
         durationMin: 90,
         location: '兴庆区门店',
         locationType: 'base',
@@ -376,7 +372,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: ['t_mer_1'],
         deadlineDayIndex: 2,
-        // 朴素初排紧贴进货仅间隔 10 分钟（触发 R02 同城 30 分钟出行缓冲不足）
+        // 初始顺排紧贴进货仅间隔 10 分钟（触发同城 30 分钟通勤不足）
         naiveSlot: { dayIndex: 1, startMin: 670 }
       },
       {
@@ -390,7 +386,6 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: ['t_mer_2'],
         deadlineDayIndex: 2,
-        // 朴素初排放在直播后半程（触发 R05/R06 直播前备货不足 120 分钟）
         naiveSlot: { dayIndex: 2, startMin: 1170 }
       },
       {
@@ -404,7 +399,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 2,
         dependsOn: ['t_mer_3'],
         deadlineDayIndex: 2,
-        naiveSlot: { dayIndex: 2, startMin: 1200 } // 撞 20:00 开播（R01）
+        naiveSlot: { dayIndex: 2, startMin: 1200 } // 撞 20:00 开播
       },
       {
         id: 't_mer_5',
@@ -417,12 +412,12 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 3,
         dependsOn: ['t_mer_2'],
         deadlineDayIndex: 4,
-        naiveSlot: { dayIndex: 5, startMin: 600 } // 撞周六 10:00 客户看样（R01）
+        naiveSlot: { dayIndex: 5, startMin: 600 } // 撞周六 10:00 客户看样
       }
     ];
   }
 
-  // 场景 4：产品方案 / 策划 / 汇报材料撰写（含欠约束澄清后触发）
+  // 场景 4：产品方案 / 策划 / 汇报材料撰写（含信息不完整确认后触发）
   if (constraints.domain === 'proposal_writing') {
     const topicMatch = raw.match(/安排(?:一下)?(.{2,16})/);
     const topic = topicMatch ? topicMatch[1].replace(/[，。,；;!！?？].*$/, '').trim() : '产品方案';
@@ -438,11 +433,11 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: [],
         deadlineDayIndex: Math.max(1, deadline - 2),
-        naiveSlot: { dayIndex: 0, startMin: 660 } // 靠近周一例会
+        naiveSlot: { dayIndex: 0, startMin: 660 }
       },
       {
         id: 't_prop_2',
-        title: `${topic}框架设计与正文深度撰写`,
+        title: `${topic}框架设计与正文专注撰写`,
         durationMin: 120,
         location: '工作室',
         locationType: 'base',
@@ -451,7 +446,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 1,
         dependsOn: ['t_prop_1'],
         deadlineDayIndex: Math.max(2, deadline - 1),
-        naiveSlot: { dayIndex: 3, startMin: 660 } // 若有周四中卫则直接冲突
+        naiveSlot: { dayIndex: 3, startMin: 660 }
       },
       {
         id: 't_prop_3',
@@ -464,7 +459,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 2,
         dependsOn: ['t_prop_2'],
         deadlineDayIndex: deadline,
-        naiveSlot: { dayIndex: 1, startMin: 540 } // 倒挂 R05
+        naiveSlot: { dayIndex: 1, startMin: 540 } // 顺序颠倒
       },
       {
         id: 't_prop_4',
@@ -477,7 +472,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
         priority: 3,
         dependsOn: ['t_prop_3'],
         deadlineDayIndex: deadline,
-        naiveSlot: { dayIndex: deadline, startMin: 570 } // 侵占深工窗 R03
+        naiveSlot: { dayIndex: deadline, startMin: 570 } // 占用上午专注时段
       }
     ];
   }
@@ -485,7 +480,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
   // 场景 5：通用任意中文自然语言目标动态拆解
   const cleanGoal = raw
     .replace(/(下周|本周|这周|明天|后天|今天|周[一二三四五六日天]前?)/g, '')
-    .replace(/上午.*深度工作.*|别挤占.*|请帮我|帮我|安排一下|我要|计划/g, '')
+    .replace(/上午.*(?:深度工作|专注).*|别挤占.*|请帮我|帮我|安排一下|我要|计划/g, '')
     .replace(/[，。,；;!！?？]/g, ' ')
     .trim()
     .slice(0, 18) || '核心业务目标';
@@ -504,11 +499,11 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
       priority: 1,
       dependsOn: [],
       deadlineDayIndex: Math.max(1, deadline - 2),
-      naiveSlot: { dayIndex: 0, startMin: 570 } // R03
+      naiveSlot: { dayIndex: 0, startMin: 570 }
     },
     {
       id: 't_gen_2',
-      title: `“${cleanGoal}”核心主体内容深度执行`,
+      title: `“${cleanGoal}”核心主体内容专注执行`,
       durationMin: 120,
       location: hasField ? '银川客户现场' : '工作室',
       locationType: hasField ? 'local' : 'base',
@@ -552,20 +547,20 @@ export function formatConstraintsBadges(c) {
   const badges = [];
   badges.push({ label: `截止：${c.deadlineLabel}`, type: 'teal' });
   if (c.protectDeepWork) {
-    badges.push({ label: '深度工作保护：09:00-11:00', type: 'mint' });
+    badges.push({ label: '上午专注保护：09:00-11:00', type: 'mint' });
   }
   if (c.hasIntercity) {
-    badges.push({ label: '跨城缓冲：≥120 分钟', type: 'amber' });
+    badges.push({ label: '跨城通勤预留：不少于 120 分钟', type: 'amber' });
   } else if (c.hasLocalTravel) {
-    badges.push({ label: '同城移动缓冲：≥30 分钟', type: 'amber' });
+    badges.push({ label: '同城通勤预留：不少于 30 分钟', type: 'amber' });
   }
   if (c.sceneMode === 'exam_week') {
-    badges.push({ label: '场景规则：考试周自动降载', type: 'purple' });
+    badges.push({ label: '场景规则：考试周自动减负', type: 'purple' });
   } else if (c.sceneMode === 'livestream_prep') {
-    badges.push({ label: '场景规则：直播前 120m 备货窗', type: 'purple' });
+    badges.push({ label: '场景规则：直播前 120 分钟备货', type: 'purple' });
   }
   for (const act of c.fixedActivities.slice(0, 3)) {
-    badges.push({ label: `约束：${act}`, type: 'slate' });
+    badges.push({ label: `已识别条件：${act}`, type: 'slate' });
   }
   return badges;
 }

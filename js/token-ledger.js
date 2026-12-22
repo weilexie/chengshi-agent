@@ -1,10 +1,10 @@
-// Token 计量账本、三级算力路由监控与 70%/90%/100% 柔性降级引擎
+// Token 用量账本、三档算力分流监控与 70%/90%/100% 满额保护引擎
 
 import { CARRIERS, SUBSCRIPTION_PLANS, VOUCHER_POLICY } from './config.js';
 
 export function estimateChineseTokens(text = '') {
   if (!text) return 0;
-  // 中文约 1.35 token/字，英文与标点约 0.45 token/字符
+  // 中文约 1.45 token/字，英文与标点约 0.45 token/字符
   let cn = 0;
   let other = 0;
   for (const ch of String(text)) {
@@ -19,7 +19,7 @@ export class TokenLedger {
     this.planId = initialPlanId;
     this.carrierId = initialCarrierId;
     this.entries = [];
-    this.simulatedBaselineTokens = 186400; // 模拟本月前期累计已用（约 18.6 万 Token），便于展示真实月账本感
+    this.simulatedBaselineTokens = 186400; // 模拟本月前期累计已用（约 18.6 万 Token），便于展示真实月账单感
     this.overrideUsageTokens = null; // 用于 70% / 90% / 100% 阈值演练
     this.seedInitialEntries();
   }
@@ -31,73 +31,73 @@ export class TokenLedger {
       return d.toTimeString().slice(0, 8);
     };
     const carrier = CARRIERS[this.carrierId];
-    // 预置数条今日前期真实典型流水（高比例 L0 规则拦截）
+    // 预置数条今日前期典型记录（高比例由本地规则免 Token 处理）
     this.entries = [
       {
         id: 'LOG-001',
         timestamp: fmt(42),
-        action: '日历基线同步与 R01-R06 静默体检',
-        tier: 'L0',
-        tierLabel: 'L0 规则层',
+        action: '读取本周已有日程并完成 6 条排期规则静默检查',
+        tier: 'rule',
+        tierLabel: '本地规则',
         carrierId: carrier.id,
         carrierName: carrier.name,
-        modelName: '本地确定性规则引擎',
+        modelName: '本地排期规则引擎',
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
         latencyMs: 1.2,
         costCny: 0,
-        rulesHit: ['R01', 'R02', 'R03', 'R04'],
+        rulesHit: ['overlap', 'travel_buffer', 'focus_window', 'daily_limit'],
         degraded: false
       },
       {
         id: 'LOG-002',
         timestamp: fmt(31),
-        action: '上午 09:00 深度工作保护窗锁定检查',
-        tier: 'L0',
-        tierLabel: 'L0 规则层',
+        action: '上午 09:00-11:00 专注保护时段检查',
+        tier: 'rule',
+        tierLabel: '本地规则',
         carrierId: carrier.id,
         carrierName: carrier.name,
-        modelName: '本地确定性规则引擎',
+        modelName: '本地排期规则引擎',
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
         latencyMs: 0.6,
         costCny: 0,
-        rulesHit: ['R03'],
+        rulesHit: ['focus_window'],
         degraded: false
       },
       {
         id: 'LOG-003',
         timestamp: fmt(19),
         action: '临期未完成事项自动巡检提醒',
-        tier: 'L0',
-        tierLabel: 'L0 规则层',
+        tier: 'rule',
+        tierLabel: '本地规则',
         carrierId: carrier.id,
         carrierName: carrier.name,
-        modelName: '本地确定性规则引擎',
+        modelName: '本地排期规则引擎',
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
         latencyMs: 0.8,
         costCny: 0,
-        rulesHit: ['R04'],
+        rulesHit: ['daily_limit'],
         degraded: false
       },
       {
         id: 'LOG-004',
         timestamp: fmt(11),
-        action: '单目标意图识别与槽位抽取',
-        tier: 'L1',
-        tierLabel: 'L1 轻量档',
+        action: '中文日程意图识别与关键条件提取',
+        tier: 'fast',
+        tierLabel: '轻量模型',
         carrierId: carrier.id,
         carrierName: carrier.name,
-        modelName: carrier.l1Model,
+        modelName: carrier.fastModel,
         inputTokens: 318,
         outputTokens: 142,
         totalTokens: 460,
         latencyMs: 194,
-        costCny: Number(((460 / 1e6) * carrier.l1PricePerMillion).toFixed(5)),
+        costCny: Number(((460 / 1e6) * carrier.fastPricePerMillion).toFixed(5)),
         rulesHit: [],
         degraded: false
       }
@@ -115,7 +115,7 @@ export class TokenLedger {
   setPlan(planId) {
     if (SUBSCRIPTION_PLANS[planId]) {
       this.planId = planId;
-      // 切换套餐时若处于模拟耗尽且新套餐额度更高，重新评估状态
+      // 切换套餐时若处于模拟用完且新套餐额度更高，自动恢复正常状态
       if (this.overrideUsageTokens !== null && this.overrideUsageTokens < this.getPlan().quotaTokens) {
         this.overrideUsageTokens = null;
       }
@@ -130,24 +130,27 @@ export class TokenLedger {
 
   record({ action, tier, inputTokens = 0, outputTokens = 0, latencyMs = 1.0, rulesHit = [], customModel = null, degraded = false, txnId = null }) {
     const carrier = this.getCarrier();
-    const isL0 = tier === 'L0';
-    const inTok = isL0 ? 0 : Math.max(0, Math.round(inputTokens));
-    const outTok = isL0 ? 0 : Math.max(0, Math.round(outputTokens));
+    const normalizedTier = tier === 'plan' ? 'plan' : (tier === 'fast' ? 'fast' : 'rule');
+    const isRule = normalizedTier === 'rule';
+    const inTok = isRule ? 0 : Math.max(0, Math.round(inputTokens));
+    const outTok = isRule ? 0 : Math.max(0, Math.round(outputTokens));
     const total = inTok + outTok;
 
-    const unitPrice = tier === 'L2' ? carrier.l2PricePerMillion : (tier === 'L1' ? carrier.l1PricePerMillion : 0);
-    const costCny = isL0 ? 0 : Number(((total / 1e6) * unitPrice).toFixed(5));
+    const unitPrice = normalizedTier === 'plan'
+      ? carrier.planPricePerMillion
+      : (normalizedTier === 'fast' ? carrier.fastPricePerMillion : 0);
+    const costCny = isRule ? 0 : Number(((total / 1e6) * unitPrice).toFixed(5));
 
     const modelName = customModel
-      || (tier === 'L0' ? '本地确定性规则引擎' : (tier === 'L1' ? carrier.l1Model : carrier.l2Model));
+      || (isRule ? '本地排期规则引擎' : (normalizedTier === 'fast' ? carrier.fastModel : carrier.planModel));
 
-    const tierLabel = tier === 'L0' ? 'L0 规则层' : (tier === 'L1' ? 'L1 轻量档' : 'L2 规划档');
+    const tierLabel = isRule ? '本地规则' : (normalizedTier === 'fast' ? '轻量模型' : '深度规划模型');
 
     const entry = {
       id: `LOG-${String(this.entries.length + 1).padStart(3, '0')}`,
       timestamp: new Date().toTimeString().slice(0, 8),
       action,
-      tier,
+      tier: normalizedTier,
       tierLabel,
       carrierId: carrier.id,
       carrierName: carrier.name,
@@ -190,19 +193,19 @@ export class TokenLedger {
     const usagePercent = Math.min(100, Number(((usedTokens / plan.quotaTokens) * 100).toFixed(1)));
 
     const totalCalls = this.entries.length;
-    const l0Calls = this.entries.filter((e) => e.tier === 'L0').length;
-    const l1Calls = this.entries.filter((e) => e.tier === 'L1').length;
-    const l2Calls = this.entries.filter((e) => e.tier === 'L2').length;
-    const l0InterceptRate = totalCalls > 0 ? Math.round((l0Calls / totalCalls) * 100) : 80;
+    const ruleCalls = this.entries.filter((e) => e.tier === 'rule').length;
+    const fastCalls = this.entries.filter((e) => e.tier === 'fast').length;
+    const planCalls = this.entries.filter((e) => e.tier === 'plan').length;
+    const ruleShareRate = totalCalls > 0 ? Math.round((ruleCalls / totalCalls) * 100) : 80;
 
     let alertLevel = 'normal';
-    let alertText = '额度健康 · L0/L1/L2 全栈路由正常运行';
+    let alertText = '额度充足，本地规则与大模型智能分流正常运行。';
     if (usagePercent >= 100) {
       alertLevel = 'degraded';
-      alertText = '已触达 100% 月度额度上限：自动暂停 L2 大模型复杂规划，L0 确定性规则提醒、冲突检测、改期与复盘保持 100% 可用。';
+      alertText = '本月 Token 额度已用完：已开启满额保护模式，暂停深度规划大模型调用，本地排期规则的冲突检查、改期、提醒与日终复盘保持 100% 可用。';
     } else if (usagePercent >= 90) {
       alertLevel = 'danger';
-      alertText = '用量已达 90% 橙色预警：建议优先采用 L0 规则微调，即将触发自动柔性降级以防止意外超额计费。';
+      alertText = '用量已达 90% 橙色预警：建议优先使用本地规则微调日程，接近上限时将自动切回规则保护模式，防止额外扣费。';
     } else if (usagePercent >= 70) {
       alertLevel = 'warning';
       alertText = '用量已达 70% 黄色提醒：建议先完成已确认排期任务，或按需升级至专业版 1,000 万 Token 套餐。';
@@ -212,7 +215,7 @@ export class TokenLedger {
     const estDaysLeft = remainingTokens <= 0 ? 0 : Math.min(90, Math.max(1, Math.round(remainingTokens / avgDailyTokens)));
 
     const carrier = this.getCarrier();
-    const monthlyEstCost = Number(((usedTokens / 1e6) * ((carrier.l1PricePerMillion * 0.45) + (carrier.l2PricePerMillion * 0.55))).toFixed(2));
+    const monthlyEstCost = Number(((usedTokens / 1e6) * ((carrier.fastPricePerMillion * 0.45) + (carrier.planPricePerMillion * 0.55))).toFixed(2));
 
     return {
       plan,
@@ -226,10 +229,10 @@ export class TokenLedger {
       alertText,
       estDaysLeft,
       totalCalls,
-      l0Calls,
-      l1Calls,
-      l2Calls,
-      l0InterceptRate,
+      ruleCalls,
+      fastCalls,
+      planCalls,
+      ruleShareRate,
       sessionTokens,
       sessionCost: Number(sessionCost.toFixed(4)),
       monthlyEstCost
@@ -238,9 +241,9 @@ export class TokenLedger {
 
   /**
    * 宁夏算力券（2026-11-30 新政 20% 企业聚合抵扣）成本测算微计算器
-   * 注：综合毛利率同步扣除单客 ¥2.2/月 通道/存储/短信变动成本，与财务模型严格一致
+   * 综合毛利率同步扣除单人 ¥2.2/月 通道与存储变动成本
    */
-  calculateVoucherEconomics({ activeUsers = 50, monthlyTokensWanPerUser = 108, unitPricePerMillion = 3.5, avgArpu = 44 }) {
+  calculateVoucherEconomics({ activeUsers = 50, monthlyTokensWanPerUser = 108, unitPricePerMillion = 3.5, avgMonthlyFee = 44 }) {
     const totalMillionTokens = (activeUsers * monthlyTokensWanPerUser) / 100; // 万 -> 百万
     const rawMonthlyComputeCost = totalMillionTokens * unitPricePerMillion;
     const voucherDiscount = rawMonthlyComputeCost * VOUCHER_POLICY.discountRate;
@@ -251,7 +254,7 @@ export class TokenLedger {
     const annualSaved = rawAnnualCost - netAnnualCost;
 
     const monthlyVarOpsCost = activeUsers * 2.2;
-    const monthlyRevenue = activeUsers * avgArpu;
+    const monthlyRevenue = activeUsers * avgMonthlyFee;
     const rawMarginRate = monthlyRevenue > 0 ? ((monthlyRevenue - rawMonthlyComputeCost - monthlyVarOpsCost) / monthlyRevenue) * 100 : 0;
     const netMarginRate = monthlyRevenue > 0 ? ((monthlyRevenue - netMonthlyComputeCost - monthlyVarOpsCost) / monthlyRevenue) * 100 : 0;
 

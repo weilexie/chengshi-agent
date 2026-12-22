@@ -1,4 +1,4 @@
-/* 澄时 · 暖瓷白与清澄青绿高阶编辑级界面样式 */
+/* 澄时 暖瓷白与清澄青绿高阶编辑级界面样式 */
 
 :root {
   --bg-canvas: #FAF9F6;
@@ -596,7 +596,7 @@ html, body {
   font-weight: 600;
 }
 
-/* 柔性降级全局提示横幅 */
+/* 满额保护全局提示横幅 */
 .degrade-banner {
   flex-shrink: 0;
   background: linear-gradient(90deg, #FFFBEB 0%, #FEF3C7 100%);
@@ -757,17 +757,17 @@ html, body {
   white-space: nowrap;
   flex-shrink: 0;
 }
-.tier-L0 {
+.tier-rule {
   background: #ECFDF5;
   color: #047857;
   border: 1px solid #A7F3D0;
 }
-.tier-L1 {
+.tier-fast {
   background: #EFF6FF;
   color: #1D4ED8;
   border: 1px solid #BFDBFE;
 }
-.tier-L2 {
+.tier-plan {
   background: #F0FDFA;
   color: #0F766E;
   border: 1px solid #99F6E4;
@@ -818,7 +818,7 @@ html, body {
   border-color: var(--brand-primary);
 }
 
-.dag-mini-list {
+.step-mini-list {
   margin-top: 8px;
   padding: 8px 10px;
   background: #FAF9F6;
@@ -828,21 +828,21 @@ html, body {
   flex-direction: column;
   gap: 5px;
 }
-.dag-row {
+.step-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
 }
-.dag-row-title {
+.step-row-title {
   color: var(--text-main);
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dag-row-meta {
+.step-row-meta {
   color: var(--text-muted);
   font-size: 11px;
   flex-shrink: 0;
@@ -1073,7 +1073,7 @@ html, body {
 }
 .metric-row {
   display: grid;
-  grid-template-columns: 74px 1fr 38px;
+  grid-template-columns: 80px 1fr 38px;
   align-items: center;
   gap: 7px;
   font-size: 11.5px;
@@ -1553,7 +1553,7 @@ html, body {
   flex-shrink: 0;
 }
 
-/* ======================== Token 计量与三级算力路由台 ======================== */
+/* ======================== Token 用量与算力管理台 ======================== */
 .token-kpi-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -1742,7 +1742,7 @@ html, body {
   line-height: 1.45;
 }
 
-/* 审计日志表 */
+/* 用量明细日志表 */
 .ledger-table-wrap {
   overflow-x: auto;
   border: 1px solid var(--border-light);

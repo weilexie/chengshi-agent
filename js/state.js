@@ -1,8 +1,8 @@
-// 澄时集中式应用状态、幂等防重确认事务与一键撤销快照栈
+// 澄时集中式应用状态、防重复写入确认机制与一键撤回快照栈
 
 import { SCENARIO_PRESETS } from './config.js';
 import { TokenLedger } from './token-ledger.js';
-import { loadByokConfig } from './llm-client.js';
+import { loadLlmConfig } from './llm-client.js';
 
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -39,18 +39,18 @@ export class AppState {
     this.initialConflicts = [];
     this.draftPlans = [];
     this.selectedPlanId = null;
-    this.pendingDraftToken = null; // 幂等防重一次性确认令牌
+    this.pendingDraftToken = null; // 防重复写入一次性确认凭证
     this.lastSolveMs = null;
 
-    // 多轮定向澄清状态（最多 2 轮）
+    // 多轮信息确认状态（最多 2 轮）
     this.clarification = {
       active: false,
       round: 0,
       accumulatedPrompt: '',
-      missingSlot: null
+      missingField: null
     };
 
-    // 幂等事务与一键撤销快照栈
+    // 防重复写入记录与一键撤回快照栈
     this.processedTokens = new Set();
     this.undoStack = []; // [{ txnId, timestamp, planName, addedCount, prevEvents, prevTasks }]
     this.lastConfirmedTxn = null;
@@ -62,21 +62,21 @@ export class AppState {
     // 对话记录
     this.messages = [];
 
-    // Token 计量账本
+    // Token 用量账本
     this.ledger = new TokenLedger('pro', 'xingchen');
 
-    // 算力券测算器参数（默认对齐 70%基础+30%专业 加权口径：108万Token × ¥3.5/百万 = ¥3.78/人月）
+    // 算力券测算器参数（默认对齐 70% 基础版 + 30% 专业版加权口径：108 万 Token × ¥3.5/百万 = ¥3.78/人月）
     this.voucherInputs = {
       activeUsers: 50,
       monthlyTokensWanPerUser: 108,
       unitPricePerMillion: 3.5,
-      avgArpu: 44
+      avgMonthlyFee: 44
     };
 
-    // 可选实时大模型 BYOK 配置
-    this.byok = loadByokConfig();
+    // 可选自定义远程大模型接口配置
+    this.customLlm = loadLlmConfig();
 
-    // 审计日志过滤器
+    // 用量明细过滤器
     this.ledgerFilter = 'ALL';
 
     this.loadScenarioBaseline('opc_yinchuan', false);
@@ -93,7 +93,7 @@ export class AppState {
     };
     this.confirmedEvents = clone(preset.existingEvents);
 
-    // 初始化执行清单：包含一条预置已确认完成任务 + 一条临期未完成演示任务
+    // 初始化执行清单：包含一条预置已完成任务与一条临期未完成演示任务
     const doneSeed = {
       id: `task_done_${preset.id}`,
       title: preset.id === 'student_nx'
@@ -115,7 +115,7 @@ export class AppState {
     const overdueSeed = clone(preset.overdueSeedTask);
     this.tasks = [overdueSeed, doneSeed];
 
-    // 将临期任务也同步体现在正式周历中（便于改期/再拆后在周历上看到真实位移）
+    // 将临期任务也同步体现在正式周历中（便于改期或拆分后在周历上直观看到变化）
     this.confirmedEvents.push({
       id: overdueSeed.id,
       title: overdueSeed.title,
@@ -132,7 +132,7 @@ export class AppState {
     });
 
     this.clearDraft();
-    this.clarification = { active: false, round: 0, accumulatedPrompt: '', missingSlot: null };
+    this.clarification = { active: false, round: 0, accumulatedPrompt: '', missingField: null };
     this.undoStack = [];
     this.lastConfirmedTxn = null;
     this.avoidedConflictsCount = 0;
@@ -142,12 +142,12 @@ export class AppState {
         {
           id: `msg_sys_${Date.now()}`,
           role: 'assistant',
-          tier: 'L0',
-          title: `已载入场景基线：${preset.chipTitle}`,
-          content: `当前为“${preset.persona}”视角，已读取本周 ${preset.existingEvents.length} 项固定日程与上午 09:00-11:00 深度工作保护窗。你可以点击上方快捷场景试跑，或在下方自由输入任意中文日程目标。`,
+          tier: 'rule',
+          title: `已载入演示场景：${preset.chipTitle}`,
+          content: `当前为“${preset.persona}”视角，已读取本周 ${preset.existingEvents.length} 项固定日程与上午 09:00-11:00 专注保护时段。你可以点击上方快捷场景试跑，或在下方自由输入任意中文日程目标。`,
           badges: [
             { label: `已有固定日程：${preset.existingEvents.length} 项`, type: 'slate' },
-            { label: '深度工作保护：09:00-11:00', type: 'mint' }
+            { label: '上午专注保护：09:00-11:00', type: 'mint' }
           ],
           timestamp: new Date().toTimeString().slice(0, 5)
         }
@@ -170,19 +170,19 @@ export class AppState {
   }
 
   /**
-   * 幂等确认写入正式日程 + 记录可一键无损还原的快照
+   * 防重复确认写入正式日程 + 记录可一键无损还原的快照
    */
   confirmSelectedPlan() {
     const plan = this.getSelectedPlan();
-    if (!plan) return { ok: false, reason: '当前没有待确认的排期草案。' };
+    if (!plan) return { ok: false, reason: '当前没有待确认的排期方案。' };
     if (!this.pendingDraftToken || this.processedTokens.has(this.pendingDraftToken)) {
-      return { ok: false, reason: '该确认凭证已消费，防重机制已拦截重复写入。' };
+      return { ok: false, reason: '该确认凭证已使用，防重复写入机制已拦截重复提交。' };
     }
 
     const txnId = generateTxnId();
     this.processedTokens.add(this.pendingDraftToken);
 
-    // 保存写入前的完整快照用于一键撤销
+    // 保存写入前的完整快照用于一键撤回
     this.undoStack.push({
       txnId,
       timestamp: new Date().toTimeString().slice(0, 8),
@@ -208,7 +208,7 @@ export class AppState {
       isDeepWork: t.isDeepWork,
       fixed: false,
       txnId,
-      ruleNote: `${plan.shortName} · 事务 ${txnId}`
+      ruleNote: `${plan.shortName}，确认编号 ${txnId}`
     }));
 
     const addedTasks = addedEvents.map((ev, idx) => ({
@@ -223,7 +223,7 @@ export class AppState {
       category: ev.category,
       isDeepWork: ev.isDeepWork,
       status: 'pending',
-      dueLabel: `已写入正式日程 · ${plan.shortName}`,
+      dueLabel: `已写入正式日程（${plan.shortName}）`,
       txnId,
       dependsOn: plan.tasks[idx]?.dependsOn || []
     }));
@@ -245,11 +245,11 @@ export class AppState {
   }
 
   /**
-   * 一键无损撤销最近一次正式写入
+   * 一键无损撤回最近一次正式写入
    */
   undoLastCommit() {
     if (this.undoStack.length === 0) {
-      return { ok: false, reason: '当前没有可撤销的写入事务。' };
+      return { ok: false, reason: '当前没有可撤回的写入记录。' };
     }
     const snap = this.undoStack.pop();
     this.confirmedEvents = clone(snap.prevEvents);
