@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="sparkGrad" x1="68" y1="36" x2="104" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8DF0E4"/>
+      <stop offset="50%" stop-color="#48D1C4"/>
+      <stop offset="100%" stop-color="#0C9891"/>
+    </linearGradient>
+  </defs>
+  <!-- Open deep-teal clock ring -->
+  <path d="M 88.2 38.6 A 38 38 0 1 0 88.2 89.4" stroke="#025B64" stroke-width="11.5" stroke-linecap="round"/>
+  <!-- Clock center and hands -->
+  <circle cx="58" cy="64" r="5" fill="#025B64"/>
+  <path d="M 58 64 L 58 40" stroke="#025B64" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M 58 64 L 74.5 76" stroke="#025B64" stroke-width="6.5" stroke-linecap="round"/>
+  <!-- Mint four-point star -->
+  <path d="M 89 35 C 91 52 96 60 112 64 C 96 68 91 76 89 93 C 87 76 82 68 66 64 C 82 60 87 52 89 35 Z" fill="url(#sparkGrad)"/>
+  <!-- Orbit arc and connectors -->
+  <path d="M 87 22 A 42 42 0 0 1 87 106" stroke="#17A59D" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M 96 52 Q 104 45 106 36" stroke="#17A59D" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M 96 76 Q 104 83 106 92" stroke="#17A59D" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Three orbital nodes -->
+  <circle cx="106" cy="35" r="4.6" fill="#17A59D"/>
+  <circle cx="118.5" cy="64" r="4.8" fill="#17A59D"/>
+  <circle cx="106" cy="93" r="4.6" fill="#17A59D"/>
+</svg>
