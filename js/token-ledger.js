@@ -1,4 +1,4 @@
-// Token 用量账本、三档算力分流监控与 70%/90%/100% 满额保护引擎
+// Token 用量账本、算力分流监控与 70%/90%/100% 满额保护模块
 
 import { CARRIERS, SUBSCRIPTION_PLANS, VOUCHER_POLICY } from './config.js';
 
@@ -31,17 +31,17 @@ export class TokenLedger {
       return d.toTimeString().slice(0, 8);
     };
     const carrier = CARRIERS[this.carrierId];
-    // 预置数条今日前期典型记录（高比例由本地规则免 Token 处理）
+    // 预置数条今日前期典型记录（高比例由本地计算免 Token 完成）
     this.entries = [
       {
         id: 'LOG-001',
         timestamp: fmt(42),
-        action: '读取本周已有日程并完成 6 条排期规则静默检查',
+        action: '读取本周已有日程并完成时间冲突静默核查',
         tier: 'rule',
-        tierLabel: '本地规则',
+        tierLabel: '本地计算',
         carrierId: carrier.id,
         carrierName: carrier.name,
-        modelName: '本地排期规则引擎',
+        modelName: '内置排期算法',
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
@@ -53,12 +53,12 @@ export class TokenLedger {
       {
         id: 'LOG-002',
         timestamp: fmt(31),
-        action: '上午 09:00-11:00 专注保护时段检查',
+        action: '上午 09:00-11:00 专注保护时段核查',
         tier: 'rule',
-        tierLabel: '本地规则',
+        tierLabel: '本地计算',
         carrierId: carrier.id,
         carrierName: carrier.name,
-        modelName: '本地排期规则引擎',
+        modelName: '内置排期算法',
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
@@ -72,10 +72,10 @@ export class TokenLedger {
         timestamp: fmt(19),
         action: '临期未完成事项自动巡检提醒',
         tier: 'rule',
-        tierLabel: '本地规则',
+        tierLabel: '本地计算',
         carrierId: carrier.id,
         carrierName: carrier.name,
-        modelName: '本地排期规则引擎',
+        modelName: '内置排期算法',
         inputTokens: 0,
         outputTokens: 0,
         totalTokens: 0,
@@ -142,9 +142,9 @@ export class TokenLedger {
     const costCny = isRule ? 0 : Number(((total / 1e6) * unitPrice).toFixed(5));
 
     const modelName = customModel
-      || (isRule ? '本地排期规则引擎' : (normalizedTier === 'fast' ? carrier.fastModel : carrier.planModel));
+      || (isRule ? '内置排期算法' : (normalizedTier === 'fast' ? carrier.fastModel : carrier.planModel));
 
-    const tierLabel = isRule ? '本地规则' : (normalizedTier === 'fast' ? '轻量模型' : '深度规划模型');
+    const tierLabel = isRule ? '本地计算' : (normalizedTier === 'fast' ? '轻量模型' : '深度模型');
 
     const entry = {
       id: `LOG-${String(this.entries.length + 1).padStart(3, '0')}`,
@@ -199,13 +199,13 @@ export class TokenLedger {
     const ruleShareRate = totalCalls > 0 ? Math.round((ruleCalls / totalCalls) * 100) : 80;
 
     let alertLevel = 'normal';
-    let alertText = '额度充足，本地规则与大模型智能分流正常运行。';
+    let alertText = '额度充足，本地计算与大模型智能分流正常运行。';
     if (usagePercent >= 100) {
       alertLevel = 'degraded';
-      alertText = '本月 Token 额度已用完：已开启满额保护模式，只暂停深度模型调用，不会产生意外扣费；本地排期规则照常提供冲突检查、改期、提醒与日终复盘。';
+      alertText = '本月 Token 额度已用完：已开启满额保护模式，只暂停深度模型调用，不会产生意外扣费；本地程序照常提供冲突核查、改期、提醒与日终复盘。';
     } else if (usagePercent >= 90) {
       alertLevel = 'danger';
-      alertText = '用量已达 90% 橙色预警：建议优先使用本地规则微调日程，接近上限时将自动切回规则保护模式，防止额外扣费。';
+      alertText = '用量已达 90% 橙色预警：建议优先使用本地微调日程，接近上限时将自动切回本地保护模式，防止额外扣费。';
     } else if (usagePercent >= 70) {
       alertLevel = 'warning';
       alertText = '用量已达 70% 黄色提醒：建议先完成已确认排期任务，或按需升级至专业版 1,000 万 Token 套餐。';

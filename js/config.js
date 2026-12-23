@@ -96,7 +96,7 @@ export const SUBSCRIPTION_PLANS = {
     quotaTokens: 3000000,
     quotaLabel: '300 万 Token / 月',
     badge: '个人轻创',
-    desc: '自然语言拆解、本地排期规则冲突检查、单日历确认写入与日终复盘'
+    desc: '自然语言拆解、本地冲突核查、单日历确认写入与日终复盘'
   },
   pro: {
     id: 'pro',
@@ -105,7 +105,7 @@ export const SUBSCRIPTION_PLANS = {
     quotaTokens: 10000000,
     quotaLabel: '1,000 万 Token / 月',
     badge: '高频主理人',
-    desc: '含跨周多条件规划、上午专注保护、多场景规则包与优先算力通道'
+    desc: '含跨周多条件规划、上午专注保护、多场景配置包与优先算力通道'
   },
   pilot50: {
     id: 'pilot50',
@@ -114,7 +114,7 @@ export const SUBSCRIPTION_PLANS = {
     quotaTokens: 1500000,
     quotaLabel: '150 万 Token 上限 / 人',
     badge: '银川 OPC 社区试点',
-    desc: '银川兴庆区龙虾 AI-OPC 社区 50 人标杆试点，额度用完自动切回规则保护防扣费'
+    desc: '银川兴庆区龙虾 AI-OPC 社区 50 人标杆试点，额度用完自动切回本地保护防扣费'
   }
 };
 
@@ -151,7 +151,7 @@ export const RULE_CATALOG = {
   },
   scene_rule: {
     code: 'scene_rule',
-    name: '场景专属规则',
+    name: '场景专属核查',
     severity: 'warning',
     desc: '考试周自动减轻重度任务安排；电商直播开播前预留 120 分钟备货时间'
   }

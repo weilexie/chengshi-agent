@@ -22,7 +22,7 @@ export function saveLlmConfig(cfg) {
 
 /**
  * 尝试通过用户配置的 OpenAI 兼容接口进行复杂任务拆解；
- * 若未启用、超时或格式校验失败，安全返回 { ok: false } 并自动切回内置引擎。
+ * 若未启用、超时或格式校验失败，安全返回 { ok: false } 并自动切回内置排期算法。
  */
 export async function callExternalPlanner(userPrompt, constraints, llmConfig) {
   if (!llmConfig || !llmConfig.enabled || !llmConfig.endpoint || !llmConfig.apiKey || !llmConfig.model) {
@@ -68,12 +68,12 @@ export async function callExternalPlanner(userPrompt, constraints, llmConfig) {
     const content = data?.choices?.[0]?.message?.content || '';
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return { ok: false, error: '返回格式解析失败，已自动切回本地排期引擎', latencyMs: performance.now() - t0 };
+      return { ok: false, error: '返回格式解析失败，已自动切回本地排期算法', latencyMs: performance.now() - t0 };
     }
 
     const parsed = JSON.parse(jsonMatch[0]);
     if (!Array.isArray(parsed.tasks) || parsed.tasks.length < 3) {
-      return { ok: false, error: '拆解步骤不足 3 项，已自动切回本地排期引擎', latencyMs: performance.now() - t0 };
+      return { ok: false, error: '拆解步骤不足 3 项，已自动切回本地排期算法', latencyMs: performance.now() - t0 };
     }
 
     const normalized = parsed.tasks.slice(0, 6).map((t, idx) => ({
@@ -103,7 +103,7 @@ export async function callExternalPlanner(userPrompt, constraints, llmConfig) {
     clearTimeout(timer);
     return {
       ok: false,
-      error: err?.name === 'AbortError' ? '模型接口超时（10 秒），已自动切回本地规则引擎兜底' : (err?.message || '网络不可达'),
+      error: err?.name === 'AbortError' ? '模型接口超时（10 秒），已自动切回本地排期算法兜底' : (err?.message || '网络不可达'),
       latencyMs: performance.now() - t0
     };
   }
@@ -137,6 +137,6 @@ export async function testLlmConnection(llmConfig) {
     return { ok: true, message: `连接成功（耗时 ${Math.round(performance.now() - t0)} ms），已可参与复杂任务拆解。` };
   } catch (err) {
     clearTimeout(timer);
-    return { ok: false, message: `连接未通（${err?.name === 'AbortError' ? '请求超时' : '网络或跨域限制'}），仍可直接使用内置解析与本地规则排期引擎。` };
+    return { ok: false, message: `连接未通（${err?.name === 'AbortError' ? '请求超时' : '网络或跨域限制'}），仍可直接使用内置解析与本地排期算法。` };
   }
 }

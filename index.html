@@ -50,21 +50,21 @@
 
           <p class="login-tagline">
             面向一人公司（OPC）、高校轻创业者与商圈小微商户的个人效率助手。
-            直接用大白话说出目标，澄时就会自动补齐关键信息、拆出执行步骤、检查时间冲突并生成三套排期方案，经你确认后再写入日历，配合日常跟进与晚间 3 分钟复盘，把每一天安排清楚。
+            直接用大白话说出目标，澄时就会自动补齐关键信息、拆出执行步骤、检查时间冲突并生成候选排期方案，经你确认后再写入日历，配合日常跟进与晚间 3 分钟复盘，把每一天安排清楚。
           </p>
 
           <div class="login-pillars">
             <div class="pillar-item">
-              <strong>本地规则检查，免 Token</strong>
-              <span>6 条实用排期规则，覆盖时间重叠、通勤留白、上午专注保护与场景适配</span>
+              <strong>本地日程核查，免 Token</strong>
+              <span>内置时间重叠、通勤留白、上午专注保护与常见场景核查</span>
             </div>
             <div class="pillar-item">
               <strong>先确认再写入，一键可撤回</strong>
               <span>确认前不会改动您的正式日历，写入后生成确认编号，随时可一键还原</span>
             </div>
             <div class="pillar-item">
-              <strong>三档智能分流，满额自动保护</strong>
-              <span>约八成日常操作由本地规则快速处理，额度用完后只暂停深度模型，本地规则照常提醒，不会产生意外扣费</span>
+              <strong>智能分流省算力，满额自动保护</strong>
+              <span>高频日常操作由本地程序快速完成，额度用完后只暂停深度模型，本地核查与提醒照常可用，不会产生意外扣费</span>
             </div>
             <div class="pillar-item">
               <strong>宁夏算力生态，用量账单透明</strong>
@@ -113,7 +113,7 @@
 
         <div style="margin-top: 18px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">
           备用社区试点账号：<code>opc_yinchuan</code> / <code>ChengShi@2026</code><br />
-          默认内置中文解析与本地规则排期引擎，开箱即用；登录后也可在右上角接入自定义大模型接口。
+          默认内置中文解析与本地排期算法，开箱即用；登录后也可在右上角接入自定义大模型接口。
         </div>
       </div>
     </div>
@@ -148,7 +148,7 @@
         <span class="brand-divider"></span>
         <div id="mode-pill" class="mode-pill">
           <span class="mode-dot"></span>
-          <span id="mode-pill-text">智能分流在线，本地规则守护中</span>
+          <span id="mode-pill-text">智能分流在线，本地免算力占比 80%</span>
         </div>
       </div>
 
@@ -196,7 +196,7 @@
     <div id="degrade-banner" class="degrade-banner hidden">
       <div>
         <strong>满额保护模式已生效（本月 Token 额度已用完）：</strong>
-        额度用完后只暂停深度模型调用，不会产生意外扣费；本地排期规则照常提供冲突检查、基础排期、未完成任务三键处理与日终复盘（免 Token 消耗）。
+        额度用完后只暂停深度模型调用，不会产生意外扣费；本地程序照常提供冲突核查、基础排期、临期改期与日终复盘（免 Token 消耗）。
       </div>
       <div style="display:flex; gap:8px; flex-shrink:0;">
         <button type="button" id="btn-banner-upgrade" class="btn btn-primary btn-sm">切换专业版 / 恢复额度</button>
@@ -251,7 +251,7 @@
         </div>
       </aside>
 
-      <!-- 右侧：三大核心主视图 -->
+      <!-- 右侧：核心主视图 -->
       <section class="main-pane">
         <!-- 视图 1：周历与排期对比 -->
         <div id="view-calendar" class="view-section">
@@ -259,20 +259,20 @@
           <div id="conflict-panel" class="panel-card" style="margin-bottom: 14px;">
             <div class="panel-head">
               <h3 class="panel-title">
-                排期规则冲突检查报告
-                <span class="tier-pill tier-rule">6 条核心规则，免 Token</span>
+                日程冲突检查报告
+                <span class="tier-pill tier-rule">内置核查，免 Token</span>
               </h3>
-              <span id="conflict-meta" class="panel-sub tabular">点击左侧场景或输入目标后，自动运行全部 6 条排期规则检查</span>
+              <span id="conflict-meta" class="panel-sub tabular">点击左侧场景或输入目标后，自动完成时间冲突与场景核查</span>
             </div>
             <div id="conflict-body"></div>
           </div>
 
-          <!-- 3 套排期方案对比与确认栏 -->
+          <!-- 候选排期方案对比与确认栏 -->
           <div id="plans-panel" class="panel-card hidden" style="margin-bottom: 14px;">
             <div class="panel-head">
               <h3 class="panel-title">
-                三套排期方案对比
-                <span id="solve-time-pill" class="mini-badge mint tabular">本地求解耗时 1.2 ms</span>
+                候选排期方案对比
+                <span id="solve-time-pill" class="mini-badge mint tabular">本地计算 1.1 ms，免 Token</span>
               </h3>
               <span class="panel-sub">切换方案时下方周历实时用虚线预览，确认前不会改动您的正式日程</span>
             </div>
@@ -311,7 +311,7 @@
         <!-- 视图 2：执行跟进与日终复盘 -->
         <div id="view-execution" class="view-section hidden">
           <div class="exec-layout">
-            <!-- 左：执行跟进 + 未完成三键处理 -->
+            <!-- 左：执行跟进 + 临期快速处理 -->
             <div>
               <div id="escalation-container"></div>
               <div class="panel-card">
@@ -379,7 +379,7 @@
               <div class="sim-btn-row">
                 <button type="button" class="btn btn-outline btn-sm" data-sim-ratio="0.72">模拟 70% 黄线提醒</button>
                 <button type="button" class="btn btn-warn btn-sm" data-sim-ratio="0.92">模拟 90% 橙线预警</button>
-                <button type="button" id="btn-sim-exhaust" class="btn btn-danger btn-sm" data-sim-ratio="1.0">模拟额度用完（切回规则保护）</button>
+                <button type="button" id="btn-sim-exhaust" class="btn btn-danger btn-sm" data-sim-ratio="1.0">模拟额度用完（切回本地保护）</button>
                 <button type="button" id="btn-sim-reset" class="btn btn-outline btn-sm" data-sim-ratio="0">恢复正常额度</button>
               </div>
             </div>
@@ -427,9 +427,9 @@
               </h3>
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                 <button type="button" class="btn btn-outline btn-sm ledger-filter-btn active" data-filter="ALL">全部</button>
-                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="rule">本地规则（免 Token）</button>
+                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="rule">本地计算（免 Token）</button>
                 <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="fast">轻量模型</button>
-                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="plan">深度规划模型</button>
+                <button type="button" class="btn btn-outline btn-sm ledger-filter-btn" data-filter="plan">深度模型</button>
                 <button type="button" id="btn-export-ledger" class="btn btn-outline btn-sm">导出对账 JSON</button>
               </div>
             </div>
@@ -467,7 +467,7 @@
         <button type="button" class="btn btn-ghost btn-sm modal-close" data-close="modal-llm">关闭</button>
       </div>
       <p style="margin: 0 0 14px; font-size: 12.5px; color: var(--text-sub); line-height: 1.6;">
-        默认开箱即用，内置中文解析与本地规则排期引擎，无需填写任何密钥即可完整运行全部功能。
+        默认开箱即用，内置中文解析与本地排期算法，无需填写任何密钥即可完整运行全部功能。
         如需在复杂任务拆解环节调用你自己的远程大模型，可填入任意 OpenAI 兼容接口（密钥仅保存在当前浏览器本地，不上传第三方服务器）。
       </p>
 
@@ -499,7 +499,7 @@
 
       <div class="field-group" style="display:flex; align-items:center; gap:8px;">
         <input id="llm-enabled" type="checkbox" style="width:16px; height:16px; accent-color:var(--brand-primary);" />
-        <label for="llm-enabled" style="font-size:13px; font-weight:600; cursor:pointer;">启用远程大模型参与复杂任务拆解（超时或格式异常时自动切回本地规则引擎）</label>
+        <label for="llm-enabled" style="font-size:13px; font-weight:600; cursor:pointer;">启用远程大模型参与复杂任务拆解（超时或格式异常时自动切回本地算法保底）</label>
       </div>
 
       <div id="llm-test-result" class="alert-status-box hidden"></div>

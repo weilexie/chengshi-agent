@@ -1,4 +1,4 @@
-// 澄时智能日程与任务管理助手主交互控制器与实时渲染引擎
+// 澄时智能日程与任务管理助手主交互控制器与实时渲染模块
 
 import {
   AUTH_ACCOUNTS,
@@ -144,12 +144,12 @@ async function handleUserGoalInput(rawInput) {
   const evalRes = evaluateClarificationNeed(combinedText, currentRound);
   const summary = state.ledger.getSummary();
 
-  // 记录轻量模型意图识别（若处于满额保护模式，则由本地规则接管，免 Token）
+  // 记录轻量模型意图识别（若处于满额保护模式，则由本地程序接管，免 Token）
   const inTokFast = estimateChineseTokens(combinedText) + 180;
   const outTokFast = 95;
   if (summary.isDegraded) {
     state.ledger.record({
-      action: evalRes.needsClarification ? '补充关键信息检查（满额保护由本地规则接管）' : '中文日程意图解析（满额保护由本地规则接管）',
+      action: evalRes.needsClarification ? '补充关键信息检查（满额保护由本地程序接管）' : '中文日程意图解析（满额保护由本地程序接管）',
       tier: 'rule',
       latencyMs: 1.8,
       rulesHit: ['INFO_CHECK'],
@@ -189,35 +189,35 @@ async function handleUserGoalInput(rawInput) {
     return;
   }
 
-  // 关键信息齐备：结束追问，进入步骤拆解与本地排期规则求解
+  // 关键信息齐备：结束追问，进入步骤拆解与本地排期计算
   state.clarification = { active: false, round: 0, accumulatedPrompt: '', missingField: null };
   const constraints = evalRes.constraints;
   state.currentConstraints = constraints;
 
-  // 若用户在任意场景中输入了“中卫/考试/直播”等特征，同步激活对应场景规则
+  // 若用户在任意场景中输入了“中卫/考试/直播”等特征，同步激活对应场景配置
   if (constraints.sceneMode && constraints.sceneMode !== 'general') {
     state.sceneContext.sceneMode = constraints.sceneMode;
   }
   state.sceneContext.protectDeepWork = constraints.protectDeepWork || true;
   state.sceneContext.deadlineDayIndex = constraints.deadlineDayIndex;
 
-  // 拆解子任务：若未满额保护，优先尝试自定义远程大模型；否则走内置规划与本地规则
+  // 拆解子任务：若未满额保护，优先尝试自定义远程大模型；否则走内置规划与本地算法
   let tasks = null;
   let plannerTier = 'plan';
   let plannerNote = '';
 
   if (summary.isDegraded) {
-    // 100% 额度用完：满额保护模式，暂停深度规划模型，由本地规则给出基础排期
+    // 100% 额度用完：满额保护模式，暂停深度模型，由本地程序给出基础排期
     plannerTier = 'rule';
     tasks = decomposeGoalToTasks(constraints, state.confirmedEvents);
     state.ledger.record({
-      action: '满额保护模式：由本地规则完成基础步骤拆解与排期',
+      action: '满额保护模式：由本地程序完成基础步骤拆解与排期',
       tier: 'rule',
       latencyMs: 2.1,
       rulesHit: ['QUOTA_PROTECT', 'overlap', 'travel_buffer', 'focus_window', 'daily_limit', 'task_order', 'scene_rule'],
       degraded: true
     });
-    plannerNote = '当前处于满额保护模式：已暂停远程深度规划大模型调用，由本地规则引擎完成基础拆解、冲突检查与三套方案排期（免 Token）。';
+    plannerNote = '当前处于满额保护模式：已暂停远程深度模型调用，由本地排期算法完成基础拆解、冲突核查与候选方案生成（免 Token）。';
   } else {
     let usedExternal = false;
     if (state.customLlm && state.customLlm.enabled) {
@@ -233,7 +233,7 @@ async function handleUserGoalInput(rawInput) {
           latencyMs: ext.latencyMs,
           customModel: ext.model
         });
-        plannerNote = `已通过自定义的远程大模型（${ext.model}）完成任务拆解，并交由本地排期规则完成冲突检查与三套方案求解。`;
+        plannerNote = `已通过自定义的远程大模型（${ext.model}）完成任务拆解，并由本地排期算法完成冲突核查与候选方案生成。`;
       } else if (!ext.skipped) {
         showToast(`远程模型回退提示：${ext.error}`, 'warn');
       }
@@ -250,19 +250,19 @@ async function handleUserGoalInput(rawInput) {
         outputTokens: outTokPlan,
         latencyMs: 390 + Math.random() * 140
       });
-      plannerNote = `已把目标拆成 ${tasks.length} 个执行步骤，并由本地排期规则完成冲突检查与三套方案求解。`;
+      plannerNote = `已把目标拆成 ${tasks.length} 个执行步骤，并由本地排期算法完成冲突核查与候选方案生成。`;
     }
   }
 
-  // 核心步骤：始终由本地排期规则求解器（免 Token）执行冲突检查与 3 套方案求解
+  // 核心步骤：始终由本地排期算法（免 Token）执行冲突核查与候选方案计算
   const solveRes = solveThreePlans(state.confirmedEvents, tasks, state.sceneContext);
   const rulesTriggered = [...new Set(solveRes.initialConflicts.map((c) => c.ruleName))];
 
   state.ledger.record({
-    action: `本地排期规则检查（查出 ${solveRes.initialConflicts.length} 项冲突，生成 3 套方案）`,
+    action: `本地冲突核查与方案排期（查出 ${solveRes.initialConflicts.length} 项冲突，生成候选方案）`,
     tier: 'rule',
     latencyMs: solveRes.solveDurationMs,
-    rulesHit: rulesTriggered.length ? rulesTriggered : ['全部 6 条规则'],
+    rulesHit: rulesTriggered.length ? rulesTriggered : ['全项核查通过'],
     degraded: summary.isDegraded
   });
 
@@ -285,7 +285,7 @@ async function handleUserGoalInput(rawInput) {
       {
         label: solveRes.initialConflicts.length > 0
           ? `查出冲突：${solveRes.initialConflicts.length} 项（${rulesTriggered.join('、')}）`
-          : '规则检查：无冲突',
+          : '冲突核查：未发现冲突',
         type: solveRes.initialConflicts.length > 0 ? 'red' : 'mint'
       }
     ],
@@ -309,7 +309,7 @@ function renderChat() {
         return `<div class="msg-card msg-user">${escapeHtml(m.content)}</div>`;
       }
       const tierCls = m.tier === 'plan' ? 'tier-plan' : (m.tier === 'fast' ? 'tier-fast' : 'tier-rule');
-      const tierText = m.tier === 'plan' ? '深度规划 + 本地校验' : (m.tier === 'fast' ? '轻量模型' : '本地规则（免 Token）');
+      const tierText = m.tier === 'plan' ? '深度模型 + 本地核查' : (m.tier === 'fast' ? '轻量模型' : '本地计算（免 Token）');
 
       const badgesHtml = m.badges && m.badges.length
         ? `<div class="badge-row">${m.badges.map((b) => `<span class="mini-badge ${b.type || 'slate'}">${escapeHtml(b.label)}</span>`).join('')}</div>`
@@ -365,7 +365,7 @@ function renderChat() {
     : 'Enter 发送，支持任意中文日程目标与个人要求';
 }
 
-// ======================== 渲染：冲突检查 + 3 套方案对比 ========================
+// ======================== 渲染：冲突核查 + 候选方案对比 ========================
 function renderConflictAndPlans() {
   const conflictBody = $('conflict-body');
   const conflictMeta = $('conflict-meta');
@@ -374,9 +374,9 @@ function renderConflictAndPlans() {
   if (!state.draftPlans.length) {
     // 尚无待确认方案时，对当前已有正式周历做一次静默检查显示
     const liveCheck = checkScheduleConflicts(state.confirmedEvents, state.sceneContext);
-    conflictMeta.textContent = `当前正式日程检查：共 ${state.confirmedEvents.length} 项日程，${liveCheck.length} 项待关注提示`;
+    conflictMeta.textContent = `当前正式日程核查：共 ${state.confirmedEvents.length} 项日程，${liveCheck.length} 项待关注提示`;
     if (liveCheck.length === 0) {
-      conflictBody.innerHTML = `<div class="conflict-ok-banner">✓ 当前正式周历已通过全部 6 条核心排期规则检查，没有时间重叠、通勤留白充足，上午专注时段保护完好。</div>`;
+      conflictBody.innerHTML = `<div class="conflict-ok-banner">✓ 当前正式周历已通过时间冲突与通勤核查，没有时间重叠、通勤留白充足，上午专注时段保护完好。</div>`;
     } else {
       conflictBody.innerHTML = `<div class="conflict-grid">${liveCheck.map(renderConflictItemHtml).join('')}</div>`;
     }
@@ -390,14 +390,14 @@ function renderConflictAndPlans() {
   conflictMeta.textContent = `原始安排查出 ${initCount} 项冲突，当前“${selectedPlan.shortName}”已解决 ${Math.max(0, initCount - remCount)} 项（剩余 ${remCount} 项）`;
 
   if (initCount === 0) {
-    conflictBody.innerHTML = `<div class="conflict-ok-banner">✓ 原始目标时间与已有日程兼容，6 条排期规则检查均未发现冲突，系统仍为您生成 3 套节奏方案供挑选。</div>`;
+    conflictBody.innerHTML = `<div class="conflict-ok-banner">✓ 原始目标时间与已有日程兼容，未发现冲突，系统仍为您生成不同节奏的候选方案供挑选。</div>`;
   } else {
     conflictBody.innerHTML = `<div class="conflict-grid">${state.initialConflicts.map(renderConflictItemHtml).join('')}</div>`;
   }
 
-  // 渲染 3 套排期方案对比卡
+  // 渲染候选排期方案对比卡
   plansPanel.classList.remove('hidden');
-  $('solve-time-pill').textContent = `本地求解耗时 ${state.lastSolveMs} ms（免 Token）`;
+  $('solve-time-pill').textContent = `本地计算 ${state.lastSolveMs} ms，免 Token`;
 
   $('plans-grid').innerHTML = state.draftPlans
     .map((p) => {
@@ -642,8 +642,8 @@ function renderExecutionAndEod() {
     escBox.innerHTML = `
       <div class="escalation-card">
         <div class="escalation-head">
-          <span class="escalation-title">临期未完成提醒，三键快速处理</span>
-          <span class="tier-pill tier-rule">本地规则跟进（免 Token）</span>
+          <span class="escalation-title">临期未完成提醒，快捷处理</span>
+          <span class="tier-pill tier-rule">本地自动跟进（免 Token）</span>
         </div>
         <p class="escalation-desc">
           检测到任务“<strong>${escapeHtml(focusTask.title)}</strong>”（原排期 ${formatSlotLabel(focusTask.dayIndex, focusTask.startMin, focusTask.endMin)}，耗时 ${focusTask.durationMin} 分钟）已临期未勾选完成。请选择处理方式，确认后会立刻更新周历：
@@ -738,13 +738,13 @@ function renderExecutionAndEod() {
       const ev = state.confirmedEvents.find((e) => e.id === tid);
       if (ev) ev.overdue = true;
       state.ledger.record({
-        action: `到期未完成自动巡检触发三键提醒：${task.title.slice(0, 14)}`,
+        action: `到期未完成自动巡检触发提醒：${task.title.slice(0, 14)}`,
         tier: 'rule',
         latencyMs: 0.6,
         rulesHit: ['ESCALATE_ALERT']
       });
       renderAll();
-      showToast(`已对“${task.title}”弹出三键处理卡片（本地规则，免 Token）`);
+      showToast(`已对“${task.title}”弹出临期处理卡片（本地计算，免 Token）`);
     });
   });
 
@@ -826,7 +826,7 @@ function buildEodBriefText(completionRate, doneCount, totalCount, protectedHours
     `2. 延误与打断原因：${reasons}。`,
     `3. 明日三件核心事：`,
     topLines,
-    `4. 用量说明：本次日终复盘由本地规则模板生成（免 Token 消耗）。`
+    `4. 用量说明：本次日终复盘由本地模板生成（免 Token 消耗）。`
   ].join('\n');
 }
 
@@ -850,13 +850,13 @@ function handleEscalationAction(action, taskId) {
       ev.startMin = newSlot.startMin;
       ev.endMin = newSlot.endMin;
       ev.overdue = false;
-      ev.ruleNote = '本地规则智能改期，已避开冲突';
+      ev.ruleNote = '本地算法智能改期，已避开冲突';
     } else {
-      state.confirmedEvents.push({ ...task, fixed: false, overdue: false, ruleNote: '本地规则智能改期' });
+      state.confirmedEvents.push({ ...task, fixed: false, overdue: false, ruleNote: '本地算法智能改期' });
     }
 
     state.ledger.record({
-      action: `未完成三键处理：智能改期至 ${formatSlotLabel(newSlot.dayIndex, newSlot.startMin, newSlot.endMin)}`,
+      action: `临期快捷处理：智能改期至 ${formatSlotLabel(newSlot.dayIndex, newSlot.startMin, newSlot.endMin)}`,
       tier: 'rule',
       latencyMs: 0.9,
       rulesHit: ['overlap', 'travel_buffer', 'focus_window', 'ESCALATE_RESCHEDULE']
@@ -874,7 +874,7 @@ function handleEscalationAction(action, taskId) {
     );
 
     state.ledger.record({
-      action: `未完成三键处理：拆成 30 分钟起步小任务（1 拆 2）`,
+      action: `临期快捷处理：拆成 30 分钟起步小任务（1 拆 2）`,
       tier: 'rule',
       latencyMs: 1.1,
       rulesHit: ['overlap', 'task_order', 'ESCALATE_SPLIT_30M']
@@ -887,7 +887,7 @@ function handleEscalationAction(action, taskId) {
     if (ev) ev.overdue = false;
 
     state.ledger.record({
-      action: `未完成三键处理：确认保持原计划`,
+      action: `临期快捷处理：确认保持原计划`,
       tier: 'rule',
       latencyMs: 0.4,
       rulesHit: ['ESCALATE_KEEP']
@@ -905,9 +905,9 @@ function renderTokenDashboard() {
   // 1. 顶部 4 张 KPI 卡片
   $('token-kpi-row').innerHTML = `
     <div class="kpi-card">
-      <div class="kpi-label">本地规则处理占比（免 Token）</div>
+      <div class="kpi-label">本地免算力占比（免 Token）</div>
       <div class="kpi-value tabular">${s.ruleShareRate}%</div>
-      <div class="kpi-sub tabular">本地规则 ${s.ruleCalls} 次 / 轻量模型 ${s.fastCalls} 次 / 深度模型 ${s.planCalls} 次</div>
+      <div class="kpi-sub tabular">本地计算 ${s.ruleCalls} 次 / 轻量模型 ${s.fastCalls} 次 / 深度模型 ${s.planCalls} 次</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">本月累计已用 Token</div>
@@ -968,7 +968,7 @@ function renderTokenDashboard() {
       <span>0%</span>
       <span>70% 黄线提醒</span>
       <span>90% 橙线预警</span>
-      <span>100% 暂停大模型保规则</span>
+      <span>100% 暂停大模型保本地</span>
     </div>
   `;
 
@@ -988,7 +988,7 @@ function renderTokenDashboard() {
   $('ledger-tbody').innerHTML = filtered
     .map((e) => {
       const tierCls = e.tier === 'plan' ? 'tier-plan' : (e.tier === 'fast' ? 'tier-fast' : 'tier-rule');
-      const degTag = e.degraded ? ' <span class="mini-badge amber">规则兜底</span>' : '';
+      const degTag = e.degraded ? ' <span class="mini-badge amber">本地保护</span>' : '';
       return `
         <tr>
           <td class="tabular" style="color:var(--text-muted);">${escapeHtml(e.timestamp)}</td>
@@ -1057,11 +1057,11 @@ function renderTopbarAndChrome() {
   const banner = $('degrade-banner');
   if (s.isDegraded) {
     pill.classList.add('degraded');
-    pillText.textContent = '满额保护模式，保留本地规则守护';
+    pillText.textContent = '满额保护模式，保留本地提醒与核查';
     banner.classList.remove('hidden');
   } else {
     pill.classList.remove('degraded');
-    pillText.textContent = `智能分流在线，本地规则占比 ${s.ruleShareRate}%`;
+    pillText.textContent = `智能分流在线，本地免算力占比 ${s.ruleShareRate}%`;
     banner.classList.add('hidden');
   }
 
@@ -1286,7 +1286,7 @@ function initWorkspaceEvents() {
     btn.addEventListener('click', () => {
       const ratio = Number(btn.getAttribute('data-sim-ratio'));
       state.ledger.simulateUsageRatio(ratio === 0 ? null : ratio);
-      const label = ratio >= 1 ? '触发 100% 满额保护（暂停大模型，保留本地规则）' : (ratio > 0 ? `模拟用量至 ${Math.round(ratio * 100)}% 提醒线` : '恢复正常套餐额度');
+      const label = ratio >= 1 ? '触发 100% 满额保护（暂停大模型，保留本地提醒与核查）' : (ratio > 0 ? `模拟用量至 ${Math.round(ratio * 100)}% 提醒线` : '恢复正常套餐额度');
       state.ledger.record({
         action: label,
         tier: 'rule',
@@ -1296,9 +1296,9 @@ function initWorkspaceEvents() {
       });
       renderAll();
       if (ratio >= 1) {
-        showToast('已开启满额保护模式：只暂停深度模型，本地规则冲突检查、改期与复盘照常运行', 'warn');
+        showToast('已开启满额保护模式：只暂停深度模型，本地冲突核查、改期与复盘照常运行', 'warn');
       } else if (ratio === 0) {
-        showToast('已恢复正常套餐额度，本地规则与大模型智能分流全部恢复');
+        showToast('已恢复正常套餐额度，本地计算与大模型智能分流全部恢复');
       } else {
         showToast(`已触发 ${Math.round(ratio * 100)}% 套餐额度提醒`);
       }
@@ -1416,7 +1416,7 @@ function initWorkspaceEvents() {
     $('llm-apikey').value = '';
     $('llm-enabled').checked = false;
     $('llm-test-result').classList.add('hidden');
-    showToast('已恢复默认设置，当前使用内置解析与本地排期规则引擎');
+    showToast('已恢复默认设置，当前使用内置解析与本地排期算法');
   });
 
   $('btn-save-llm').addEventListener('click', () => {
@@ -1429,7 +1429,7 @@ function initWorkspaceEvents() {
     };
     saveLlmConfig(state.customLlm);
     $('modal-llm').classList.add('hidden');
-    showToast(state.customLlm.enabled ? `已启用自定义远程大模型接口（${state.customLlm.model}）` : '已保存配置，当前使用内置解析与本地规则引擎');
+    showToast(state.customLlm.enabled ? `已启用自定义远程大模型接口（${state.customLlm.model}）` : '已保存配置，当前使用内置解析与本地排期算法');
   });
 
   document.querySelectorAll('.modal-close').forEach((btn) => {

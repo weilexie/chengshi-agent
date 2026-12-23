@@ -1,4 +1,4 @@
-// 中文自然语言意图与条件识别引擎 + 最多 2 轮信息确认 + 任务步骤拆解器
+// 中文自然语言意图与条件识别模块 + 最多 2 轮信息确认 + 任务步骤拆解器
 
 const DAY_MAP = {
   '一': 0, '二': 1, '三': 2, '四': 3, '五': 4, '六': 5, '日': 6, '天': 6
@@ -182,7 +182,7 @@ export function evaluateClarificationNeed(mergedText, currentRound = 0) {
       needsClarification: true,
       round: currentRound + 1,
       missingField: 'constraints',
-      question: `已记下截止时间（${c.deadlineLabel}）。再确认一条时间要求，方便规则引擎帮你避开冲突（第 ${currentRound + 1}/2 轮确认）：`,
+      question: `已记下截止时间（${c.deadlineLabel}）。再确认一条时间要求，方便帮你避开冲突（第 ${currentRound + 1}/2 轮确认）：`,
       quickReplies: [
         '上午 09:00-11:00 留给专注工作，其余时段灵活安排',
         '周四需跨城去中卫出差，请留足 120 分钟往返通勤',
@@ -522,7 +522,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
   const hasField = constraints.hasLocalTravel || constraints.hasIntercity;
   const generatedTasks = [];
 
-  // 若句子中包含伴随同城外出办事（如“明天上午去银行办业务”），拆为独立外勤任务触发真实规则检查
+  // 若句子中包含伴随同城外出办事（如“明天上午去银行办业务”），拆为独立外勤任务触发真实冲突核查
   if (errandClause) {
     let errDay = 1;
     if (/今天/.test(errandClause)) errDay = 0;
@@ -625,9 +625,9 @@ export function formatConstraintsBadges(c) {
     badges.push({ label: '同城通勤预留：不少于 30 分钟', type: 'amber' });
   }
   if (c.sceneMode === 'exam_week') {
-    badges.push({ label: '场景规则：考试周自动减负', type: 'purple' });
+    badges.push({ label: '场景适配：考试周自动减负', type: 'purple' });
   } else if (c.sceneMode === 'livestream_prep') {
-    badges.push({ label: '场景规则：直播前 120 分钟备货', type: 'purple' });
+    badges.push({ label: '场景适配：直播前 120 分钟备货', type: 'purple' });
   }
   for (const act of c.fixedActivities.slice(0, 3)) {
     badges.push({ label: `已识别条件：${act}`, type: 'slate' });

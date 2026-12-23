@@ -1,4 +1,4 @@
-// 本地排期规则检查与三套方案求解引擎（纯本地算法，免 Token 消耗）
+// 本地日程冲突核查与多方案排期算法（纯本地计算，免 Token 消耗）
 
 import { WEEK_DAYS, RULE_CATALOG } from './config.js';
 
@@ -71,7 +71,7 @@ function getRequiredTravelBuffer(a, b) {
 }
 
 /**
- * 6 条核心排期规则冲突检查引擎
+ * 本地日程冲突核查模块
  * @param {Array} allItems - 已有日程与待检子任务的并集（均包含 dayIndex, startMin, endMin）
  * @param {Object} context - 排期上下文（deepWorkWindow, maxDailyLoadMin, sceneMode, protectDeepWork）
  */
@@ -97,7 +97,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
     list.sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin);
   }
 
-  // 规则 1：时间重叠检查
+  // 核查项 1：时间重叠检查
   for (let d = 0; d < 7; d++) {
     const dayList = byDay[d];
     for (let i = 0; i < dayList.length; i++) {
@@ -124,7 +124,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
     }
   }
 
-  // 规则 2：通勤缓冲检查（跨市 120 分钟 / 同城 30 分钟）
+  // 核查项 2：通勤缓冲检查（跨市 120 分钟 / 同城 30 分钟）
   for (let d = 0; d < 7; d++) {
     const dayList = byDay[d];
     for (let i = 0; i < dayList.length; i++) {
@@ -156,7 +156,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
     }
   }
 
-  // 规则 3：上午专注保护（09:00-11:00）
+  // 核查项 3：上午专注保护（09:00-11:00）
   if (protectDeepWork) {
     const [dwStart, dwEnd] = deepWin;
     for (const item of validItems) {
@@ -186,7 +186,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
     }
   }
 
-  // 规则 4：每日工时上限（默认不超过 6 小时 / 360 分钟）
+  // 核查项 4：每日工时上限（默认不超过 6 小时 / 360 分钟）
   for (let d = 0; d < 7; d++) {
     const dayList = byDay[d];
     const examOnDay = dayList.some((x) => x.category === 'exam');
@@ -209,7 +209,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
     }
   }
 
-  // 规则 5：任务先后顺序检查（无循环依赖且先做前置再做后继）
+  // 核查项 5：任务先后顺序检查（无循环依赖且先做前置再做后继）
   const { hasCycle } = topologicalSortTasks(validItems);
   if (hasCycle) {
     conflicts.push({
@@ -248,8 +248,8 @@ export function checkScheduleConflicts(allItems, context = {}) {
     }
   }
 
-  // 规则 6：场景专属规则检查
-  // 6a) 直播前 120 分钟备货准备规则
+  // 核查项 6：场景专属核查
+  // 6a) 直播前 120 分钟备货准备核查
   const livestreams = validItems.filter((x) => x.category === 'livestream');
   const prepTasks = validItems.filter(
     (x) => x.category === 'prep' || /备货|盘点|脚本|选品|库存/.test(x.title)
@@ -297,7 +297,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
     }
   }
 
-  // 6b) 考试周减负规则
+  // 6b) 考试周减负核查
   const examItems = validItems.filter((x) => x.category === 'exam');
   if (sceneMode === 'exam_week' || examItems.length > 0) {
     const examDays = new Set(examItems.map((e) => e.dayIndex));
@@ -312,7 +312,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
           dayIndex: item.dayIndex,
           timeRangeLabel: formatSlotLabel(item.dayIndex, item.startMin, item.endMin),
           itemsInvolved: [item.title],
-          reason: `考试周减负规则生效：${WEEK_DAYS[item.dayIndex].label} 已有期末考试，不宜再安排重度创业任务“${item.title}”。`,
+          reason: `考试周减负生效：${WEEK_DAYS[item.dayIndex].label} 已有期末考试，不宜再安排重度创业任务“${item.title}”。`,
           suggestion: `把这项任务提前到考试日前，或顺延到考完之后再做。`
         });
       }
@@ -332,7 +332,7 @@ export function checkScheduleConflicts(allItems, context = {}) {
     }
   }
 
-  // 6c) 跨城出差日保护规则
+  // 6c) 跨城出差日保护核查
   const intercityDays = new Set(validItems.filter((x) => x.locationType === 'intercity').map((x) => x.dayIndex));
   for (const item of validItems) {
     if (item.fixed || item.locationType === 'intercity') continue;
@@ -701,7 +701,7 @@ export function solveThreePlans(existingEvents, tasks, context = {}) {
         endMin: slot.endMin,
         isDraft: true,
         planId: st.id,
-        ruleNote: `${st.shortName}，已通过 6 条排期规则检查`
+        ruleNote: `${st.shortName}，已通过时间冲突与通勤核查`
       };
       placedTasks.push(placedItem);
       placedMap.set(task.id, placedItem);
@@ -731,7 +731,7 @@ export function solveThreePlans(existingEvents, tasks, context = {}) {
 }
 
 /**
- * 本地规则智能改期：在当前正式日程中为临期或未完成任务寻找最近无冲突空档（免 Token）
+ * 本地算法智能改期：在当前正式日程中为临期或未完成任务寻找最近无冲突空档（免 Token）
  */
 export function findNextConflictFreeSlot(task, confirmedEvents, context = {}, minDayIndex = 1) {
   const otherEvents = confirmedEvents.filter((e) => e.id !== task.id);
@@ -779,7 +779,7 @@ export function findNextConflictFreeSlot(task, confirmedEvents, context = {}, mi
 }
 
 /**
- * 本地规则小任务拆分：将卡住的任务拆成 30 分钟起步小任务 + 剩余续作任务（免 Token）
+ * 本地算法小任务拆分：将卡住的任务拆成 30 分钟起步小任务 + 剩余续作任务（免 Token）
  */
 export function splitIntoMicroTasks(task, confirmedEvents, context = {}) {
   const totalDur = task.durationMin || Math.max(45, (task.endMin || 900) - (task.startMin || 840));
@@ -792,8 +792,8 @@ export function splitIntoMicroTasks(task, confirmedEvents, context = {}) {
     title: `${task.title}（30 分钟起步小任务）`,
     durationMin: microDur,
     status: 'pending',
-    dueLabel: '本地规则拆分，30 分钟起步块',
-    ruleNote: '三键处理：拆成 30 分钟起步小任务'
+    dueLabel: '本地拆分，30 分钟起步块',
+    ruleNote: '临期快捷处理：拆成 30 分钟起步小任务'
   };
 
   const slot1 = findNextConflictFreeSlot(microTask, confirmedEvents, context, 0);
@@ -808,8 +808,8 @@ export function splitIntoMicroTasks(task, confirmedEvents, context = {}) {
     durationMin: remainDur,
     dependsOn: [microTask.id],
     status: 'pending',
-    dueLabel: '本地规则拆分，后续收尾块',
-    ruleNote: '三键处理：拆分后续收尾块'
+    dueLabel: '本地拆分，后续收尾块',
+    ruleNote: '临期快捷处理：拆分后续收尾块'
   };
 
   const slot2 = findNextConflictFreeSlot(
