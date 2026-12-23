@@ -22,7 +22,7 @@ import {
   decomposeGoalToTasks,
   formatConstraintsBadges
 } from './nlu-engine.js';
-import { estimateChineseTokens } from './token-ledger.js';
+import { TokenLedger, estimateChineseTokens } from './token-ledger.js';
 import { triggerIcsDownload } from './ics-export.js';
 import { callExternalPlanner, saveLlmConfig, testLlmConnection } from './llm-client.js';
 import { AppState } from './state.js';
@@ -89,13 +89,22 @@ function initAuth() {
 
     errEl.classList.add('hidden');
     state.currentUser = { username: user, ...account };
-    state.ledger.setPlan(account.defaultPlan || 'pro');
+    state.activeTab = 'calendar';
+    state.ledgerFilter = 'ALL';
+    state.ledger = new TokenLedger(account.defaultPlan || 'pro', 'xingchen');
+    $('carrier-select').value = 'xingchen';
     $('topbar-user-chip').textContent = `${account.displayName} (${user})`;
     $('login-screen').classList.add('hidden');
     $('workspace-shell').classList.remove('hidden');
 
     // 登录后自动初始化默认银川 OPC 场景并渲染全部视图
     state.loadScenarioBaseline('opc_yinchuan', true);
+    document.querySelectorAll('.scenario-chip').forEach((c) => {
+      c.classList.toggle('active', c.getAttribute('data-scenario') === 'opc_yinchuan');
+    });
+    document.querySelectorAll('.ledger-filter-btn').forEach((b) => {
+      b.classList.toggle('active', b.getAttribute('data-filter') === 'ALL');
+    });
     renderAll();
     showToast(`欢迎进入澄时工作台，当前账号：${account.displayName}`);
   });
@@ -381,7 +390,7 @@ function renderConflictAndPlans() {
   conflictMeta.textContent = `原始安排查出 ${initCount} 项冲突，当前“${selectedPlan.shortName}”已解决 ${Math.max(0, initCount - remCount)} 项（剩余 ${remCount} 项）`;
 
   if (initCount === 0) {
-    conflictBody.innerHTML = `<div class="conflict-ok-banner">✓ 原始目标时间与已有日程完全兼容，6 条核心规则检查零冲突，系统仍为你生成 3 套节奏方案供择优确认。</div>`;
+    conflictBody.innerHTML = `<div class="conflict-ok-banner">✓ 原始目标时间与已有日程兼容，6 条排期规则检查均未发现冲突，系统仍为您生成 3 套节奏方案供挑选。</div>`;
   } else {
     conflictBody.innerHTML = `<div class="conflict-grid">${state.initialConflicts.map(renderConflictItemHtml).join('')}</div>`;
   }
@@ -428,7 +437,7 @@ function renderConflictAndPlans() {
     .join('');
 
   $('plans-grid').querySelectorAll('.plan-card').forEach((card) => {
-    card.addEventListener('click', () => {
+    const selectPlanCard = () => {
       const pid = card.getAttribute('data-plan-id');
       if (state.selectedPlanId !== pid) {
         state.selectedPlanId = pid;
@@ -439,6 +448,13 @@ function renderConflictAndPlans() {
           rulesHit: ['PREVIEW_DIFF']
         });
         renderAll();
+      }
+    };
+    card.addEventListener('click', selectPlanCard);
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectPlanCard();
       }
     });
   });
@@ -541,6 +557,18 @@ function renderWeekCalendar() {
   const dwTop = ((dwStart - TOTAL_MIN_START) / 60) * PX_PER_HOUR;
   const dwHeight = ((dwEnd - dwStart) / 60) * PX_PER_HOUR;
 
+  // 选择一个在专注时段未被事件遮挡的工作日展示轻量“专注保护”水印
+  let deepLabelDay = 0;
+  for (let wd = 0; wd <= 4; wd++) {
+    const busyInDeep = combined.some(
+      (e) => e.dayIndex === wd && Math.max(e.startMin, dwStart) < Math.min(e.endMin, dwEnd)
+    );
+    if (!busyInDeep) {
+      deepLabelDay = wd;
+      break;
+    }
+  }
+
   // 7 天事件列
   const dayColsHtml = WEEK_DAYS.map((d) => {
     let linesHtml = '';
@@ -550,7 +578,7 @@ function renderWeekCalendar() {
 
     const deepBandHtml = d.index <= 4
       ? `<div class="deep-work-band" style="top:${dwTop}px; height:${dwHeight}px;">
-           ${d.index === 0 ? '<span class="deep-work-label">专注保护</span>' : ''}
+           ${d.index === deepLabelDay ? '<span class="deep-work-label">专注保护</span>' : ''}
          </div>`
       : '';
 
@@ -576,7 +604,7 @@ function renderWeekCalendar() {
 
         const draftBadge = ev.isDraft ? `<span class="ev-draft-badge">草稿</span>` : '';
         const timeText = `${formatMinutes(ev.startMin)}-${formatMinutes(ev.endMin)}${ev.location ? ' ' + ev.location : ''}`;
-        const tooltip = `${ev.title} (${formatSlotLabel(ev.dayIndex, ev.startMin, ev.endMin)})${ev.ruleNote ? ' | ' + ev.ruleNote : ''}`;
+        const tooltip = `${ev.title} (${formatSlotLabel(ev.dayIndex, ev.startMin, ev.endMin)})${ev.ruleNote ? '，' + ev.ruleNote : ''}`;
 
         return `
           <div class="cal-event ${cls}"
@@ -1182,13 +1210,13 @@ function initWorkspaceEvents() {
   $('btn-discard-draft').addEventListener('click', () => {
     state.clearDraft();
     state.ledger.record({
-      action: '取消待确认方案（正式日程零变更）',
+      action: '取消待确认方案（未改动正式日程）',
       tier: 'rule',
       latencyMs: 0.3,
       rulesHit: ['DRAFT_DISCARD']
     });
     renderAll();
-    showToast('已放弃本次草稿，正式周历日程未发生任何修改');
+    showToast('已放弃本次草稿，您的正式日程未作任何修改');
   });
 
   // 一键撤回上次写入
@@ -1268,7 +1296,7 @@ function initWorkspaceEvents() {
       });
       renderAll();
       if (ratio >= 1) {
-        showToast('已进入满额保护模式：暂停深度规划模型，本地规则冲突检查、改期与复盘保持 100% 可用', 'warn');
+        showToast('已开启满额保护模式：只暂停深度模型，本地规则冲突检查、改期与复盘照常运行', 'warn');
       } else if (ratio === 0) {
         showToast('已恢复正常套餐额度，本地规则与大模型智能分流全部恢复');
       } else {
@@ -1370,6 +1398,25 @@ function initWorkspaceEvents() {
     const r = await testLlmConnection(cfg);
     box.className = `alert-status-box ${r.ok ? '' : 'warning'}`;
     box.textContent = r.message;
+  });
+
+  $('btn-reset-llm').addEventListener('click', () => {
+    const defPreset = LLM_PRESETS.xingchen;
+    state.customLlm = {
+      preset: 'xingchen',
+      endpoint: defPreset.endpoint,
+      model: defPreset.model,
+      apiKey: '',
+      enabled: false
+    };
+    saveLlmConfig(state.customLlm);
+    $('llm-preset').value = 'xingchen';
+    $('llm-endpoint').value = defPreset.endpoint;
+    $('llm-model').value = defPreset.model;
+    $('llm-apikey').value = '';
+    $('llm-enabled').checked = false;
+    $('llm-test-result').classList.add('hidden');
+    showToast('已恢复默认设置，当前使用内置解析与本地排期规则引擎');
   });
 
   $('btn-save-llm').addEventListener('click', () => {

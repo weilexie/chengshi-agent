@@ -25,20 +25,35 @@ export function extractConstraints(text) {
     domain: 'general'
   };
 
-  // 1. 截止时间识别
+  // 1. 截止时间识别（优先识别显式周几截止，避免被伴随外勤中的“明天/今天”误触发）
+  const cnHourMap = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '十一': 11, '十二': 12 };
+  const parseDeadlineTimeSuffix = (period, hrRaw) => {
+    if (!hrRaw) return '';
+    let h = /^\d+$/.test(hrRaw) ? parseInt(hrRaw, 10) : (cnHourMap[hrRaw] || null);
+    if (!h) return '';
+    if ((period === '下午' || period === '晚上') && h < 12) h += 12;
+    return ` ${String(h).padStart(2, '0')}:00`;
+  };
+
+  const explicitWeekDeadline = raw.match(/(?:本周|这周)?周([一二三四五六日天])(上午|下午|晚上|中午)?(?:(\d{1,2}|十[一二]?|[一二两三四五六七八九])点半?|\d{1,2}[:：]\d{2})?(?:前|之前|截止)/);
   if (/下周[一二三四五六日天]/.test(raw)) {
     const m = raw.match(/下周([一二三四五六日天])/);
     constraints.hasDeadline = true;
     constraints.deadlineDayIndex = 5; // 下周初交付，本周六前完成全部主步骤
     constraints.deadlineLabel = `下周${m[1]}前（本周内完成核心排期）`;
-  } else if (/本周([一二三四五六日天])|这周([一二三四五六日天])|周([一二三四五六日天])前/.test(raw)) {
-    const m = raw.match(/(?:本周|这周)?周([一二三四五六日天])(?:前|之前|截止)?/);
+  } else if (explicitWeekDeadline) {
+    constraints.hasDeadline = true;
+    constraints.deadlineDayIndex = DAY_MAP[explicitWeekDeadline[1]] ?? 4;
+    const suffix = parseDeadlineTimeSuffix(explicitWeekDeadline[2], explicitWeekDeadline[3]);
+    constraints.deadlineLabel = `本周${explicitWeekDeadline[1]}${suffix}前`;
+  } else if (/本周([一二三四五六日天])|这周([一二三四五六日天])/.test(raw)) {
+    const m = raw.match(/(?:本周|这周)([一二三四五六日天])/);
     if (m) {
       constraints.hasDeadline = true;
       constraints.deadlineDayIndex = DAY_MAP[m[1]] ?? 4;
       constraints.deadlineLabel = `本周${m[1]}前`;
     }
-  } else if (/明天/.test(raw) && /前|交|完|直播|进货/.test(raw)) {
+  } else if (/明天/.test(raw) && /明天.{0,8}(?:前|交|完|直播|进货)/.test(raw)) {
     constraints.hasDeadline = true;
     constraints.deadlineDayIndex = /周六/.test(raw) ? 5 : (/后天/.test(raw) ? 2 : 1);
     constraints.deadlineLabel = /周六/.test(raw) ? '本周六前' : (/后天/.test(raw) ? '后天（周三）前' : '明天（周二）前');
@@ -68,7 +83,7 @@ export function extractConstraints(text) {
     constraints.hasConstraints = true;
     constraints.locations.push(...new Set(intercityMatches));
   }
-  const localMatches = raw.match(/银川|兴庆区|金凤区|西夏区|批发市场|到店|门店|园区|踩点|校园|客户处|餐厅|餐饮店/g);
+  const localMatches = raw.match(/银川|兴庆区|金凤区|西夏区|批发市场|到店|门店|园区|踩点|校园|客户处|餐厅|餐饮店|银行|医院|政务大厅|税务|工商|咖啡馆|写字楼/g);
   if (localMatches) {
     constraints.hasLocalTravel = true;
     constraints.hasConstraints = true;
@@ -76,8 +91,11 @@ export function extractConstraints(text) {
   }
 
   // 3. 上午专注偏好识别
-  if (/深度工作|上午.*留|别挤占上午|不要占上午|09:00|9点到11点|专注时段|专注工作|专注干活/.test(raw)) {
+  if (/深度工作|上午.*留|别挤占上午|不要占上午|别占.*专注|不要占.*专注|保护.*专注|留出.*专注|09:00|9点到11点|专注时段|专注时间|专注工作|专注干活/.test(raw)) {
     constraints.protectDeepWork = true;
+    constraints.hasConstraints = true;
+  }
+  if (/无额外|没有额外|没其他要求|无其他要求|按.*均衡/.test(raw)) {
     constraints.hasConstraints = true;
   }
 
@@ -87,6 +105,7 @@ export function extractConstraints(text) {
     { regex: /考试|期末/, label: '期末考试', type: 'exam' },
     { regex: /兼职/, label: '兼职排班', type: 'parttime' },
     { regex: /进货|批发/, label: '市场进货', type: 'local_errand' },
+    { regex: /银行|办业务|政务|税务|就医|医院/, label: '同城外出办事', type: 'local_errand' },
     { regex: /看样|到店/, label: '客户到店看样', type: 'client' },
     { regex: /彩排|路演/, label: '路演彩排', type: 'rehearsal' },
     { regex: /拍摄|精修|菜单/, label: '菜单拍摄交付', type: 'shooting' },
@@ -97,7 +116,7 @@ export function extractConstraints(text) {
   for (const p of activityPatterns) {
     if (p.regex.test(raw)) {
       constraints.fixedActivities.push(p.label);
-      if (['livestream', 'exam', 'parttime', 'intercity', 'rehearsal', 'client'].includes(p.type)) {
+      if (['livestream', 'exam', 'parttime', 'intercity', 'rehearsal', 'client', 'local_errand'].includes(p.type)) {
         constraints.hasConstraints = true;
       }
     }
@@ -477,20 +496,69 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
     ];
   }
 
-  // 场景 5：通用任意中文自然语言目标动态拆解
-  const cleanGoal = raw
-    .replace(/(下周|本周|这周|明天|后天|今天|周[一二三四五六日天]前?)/g, '')
-    .replace(/上午.*(?:深度工作|专注).*|别挤占.*|请帮我|帮我|安排一下|我要|计划/g, '')
-    .replace(/[，。,；;!！?？]/g, ' ')
+  // 场景 5：通用任意中文自然语言目标动态拆解（智能拆分主交付物与伴随外出办事）
+  const clauses = raw
+    .split(/[，。,；;!！?？]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const isFocusClause = (s) => /别占|不要占|别挤占|留给专注|留出专注|保护.*专注|深度工作/.test(s) && !/提交|交付|完成|撰写|制作|复核|总结|报告|画册/.test(s);
+  const isErrandClause = (s) => /去|到/.test(s) && /银行|办业务|开会|政务|税务|医院|客户处|金凤区|兴庆区|西夏区|网点|咖啡馆/.test(s);
+
+  const errandClause = clauses.find((s) => isErrandClause(s));
+  const primaryClause =
+    clauses.find((s) => !isFocusClause(s) && !isErrandClause(s) && /提交|交付|完成|撰写|整理|制作|准备|复核|总结|汇报|上线|开发|写|做/.test(s)) ||
+    clauses.find((s) => !isFocusClause(s) && !isErrandClause(s)) ||
+    raw;
+
+  const cleanGoal = primaryClause
+    .replace(/^(?:请帮我|帮我|需要|我要|计划|准备)/, '')
+    .replace(/(?:下周|本周|这周)?周[一二三四五六日天](?:上午|下午|晚上|中午)?(?:[\d一二两三四五六七八九十]{1,2}点半?|\d{1,2}[:：]\d{2})?(?:前|之前|截止)?/g, '')
+    .replace(/(?:明天|后天|今天|今晚)(?:上午|下午|晚上|中午)?(?:[\d一二两三四五六七八九十]{1,2}点半?)?(?:前|之前)?/g, '')
+    .replace(/^(?:要|去|把|将|完成|提交|交付|整理|撰写)/, '')
     .trim()
-    .slice(0, 18) || '核心业务目标';
+    .slice(0, 14) || '核心业务目标';
 
   const hasField = constraints.hasLocalTravel || constraints.hasIntercity;
+  const generatedTasks = [];
 
-  return [
+  // 若句子中包含伴随同城外出办事（如“明天上午去银行办业务”），拆为独立外勤任务触发真实规则检查
+  if (errandClause) {
+    let errDay = 1;
+    if (/今天/.test(errandClause)) errDay = 0;
+    else if (/明天/.test(errandClause)) errDay = 1;
+    else if (/后天/.test(errandClause)) errDay = 2;
+    else if (/周([一二三四五六日天])/.test(errandClause)) {
+      errDay = DAY_MAP[errandClause.match(/周([一二三四五六日天])/)[1]] ?? 1;
+    }
+    const errStart = /下午/.test(errandClause) ? 870 : (/晚上/.test(errandClause) ? 1140 : 570);
+    const errLocMatch = errandClause.match(/银行|医院|政务大厅|税务|金凤区|兴庆区|西夏区|客户处|咖啡馆/);
+    const errLoc = errLocMatch ? (errLocMatch[0] === '银行' ? '银行网点' : errLocMatch[0]) : '同城外出点';
+    const errTitle = errandClause
+      .replace(/(?:明天|后天|今天|本周|这周)?(?:周[一二三四五六日天])?(?:上午|下午|晚上|中午)?/g, '')
+      .replace(/^去/, '前往')
+      .trim()
+      .slice(0, 18) || `${errLoc}外勤办理`;
+
+    generatedTasks.push({
+      id: 't_gen_errand',
+      title: errTitle,
+      durationMin: 60,
+      location: errLoc,
+      locationType: 'local',
+      category: 'field',
+      isDeepWork: false,
+      priority: 1,
+      dependsOn: [],
+      deadlineDayIndex: Math.min(deadline, Math.max(errDay, 1)),
+      naiveSlot: { dayIndex: errDay, startMin: errStart }
+    });
+  }
+
+  generatedTasks.push(
     {
       id: 't_gen_1',
-      title: `“${cleanGoal}”目标范围确认与资料收集`,
+      title: `“${cleanGoal}”资料梳理与提纲整理`,
       durationMin: 60,
       location: '工作室',
       locationType: 'base',
@@ -503,10 +571,10 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
     },
     {
       id: 't_gen_2',
-      title: `“${cleanGoal}”核心主体内容专注执行`,
+      title: `“${cleanGoal}”核心内容专注推进`,
       durationMin: 120,
-      location: hasField ? '银川客户现场' : '工作室',
-      locationType: hasField ? 'local' : 'base',
+      location: (!errandClause && hasField) ? '银川客户现场' : '工作室',
+      locationType: (!errandClause && hasField) ? 'local' : 'base',
       category: 'deep_work',
       isDeepWork: true,
       priority: 1,
@@ -529,7 +597,7 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
     },
     {
       id: 't_gen_4',
-      title: `“${cleanGoal}”最终交付验收与归档`,
+      title: `“${cleanGoal}”终稿确认与按期提交`,
       durationMin: 45,
       location: '工作室',
       locationType: 'base',
@@ -540,7 +608,9 @@ export function decomposeGoalToTasks(constraints, existingEvents = []) {
       deadlineDayIndex: deadline,
       naiveSlot: { dayIndex: deadline, startMin: 540 }
     }
-  ];
+  );
+
+  return generatedTasks;
 }
 
 export function formatConstraintsBadges(c) {

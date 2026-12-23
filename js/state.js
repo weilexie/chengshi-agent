@@ -20,7 +20,7 @@ export function generateTxnId() {
 export class AppState {
   constructor() {
     this.currentUser = null;
-    this.activeTab = 'calendar'; // 'calendar' | 'execution' | 'tokens'
+    this.activeTab = 'calendar'; // 可选视图：calendar, execution, tokens
     this.currentScenarioId = 'opc_yinchuan';
     this.sceneContext = {
       sceneMode: 'opc_intercity',
@@ -29,7 +29,7 @@ export class AppState {
       maxDailyLoadMin: 360
     };
 
-    // 正式周历事件（未点击确认写入前绝不改动）
+    // 正式周历事件（用户确认写入前不作修改）
     this.confirmedEvents = [];
     // 执行跟进任务清单
     this.tasks = [];

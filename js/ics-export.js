@@ -83,7 +83,7 @@ export function generateIcsContent(events, calendarName = '澄时智能日程') 
     if (ev.location) {
       lines.push(`LOCATION:${escapeIcsText(ev.location)}`);
     }
-    lines.push(`DESCRIPTION:${escapeIcsText(descParts.join(' | '))}`);
+    lines.push(`DESCRIPTION:${escapeIcsText(descParts.join('；'))}`);
     lines.push('STATUS:CONFIRMED');
     lines.push('BEGIN:VALARM');
     lines.push('ACTION:DISPLAY');

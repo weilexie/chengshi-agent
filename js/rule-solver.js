@@ -470,7 +470,7 @@ function findBestSlotForTask(task, occupiedItems, placedMap, context, strategy) 
   const sceneMode = context.sceneMode || 'general';
   const maxDailyLoad = context.maxDailyLoadMin || 360;
 
-  // 计算前置步骤的最早开始绝对分钟数
+  // 计算前置步骤的最早可开始时间（周内分钟偏移）
   let minStartAbs = 0;
   for (const depId of task.dependsOn || []) {
     const dep = placedMap.get(depId);
@@ -527,7 +527,7 @@ function findBestSlotForTask(task, occupiedItems, placedMap, context, strategy) 
 
       if (absStart < minStartAbs) continue;
 
-      // 硬性检验：绝不允许时间重叠或通勤时间不足
+      // 基础检验：排除时间重叠或通勤留白不足的时段
       let overlaps = false;
       let travelViolation = false;
       for (const ev of dayOccupied) {
@@ -596,7 +596,7 @@ function findBestSlotForTask(task, occupiedItems, placedMap, context, strategy) 
         if (e > 1170) cost += 480;
       }
 
-      // 冲刺方案：绝对最小化完工绝对时间
+      // 冲刺方案：优先压缩整体完工时间
       if (strategy === 'sprint') {
         cost += d * 420 + s * 0.85;
       }
@@ -630,7 +630,7 @@ function findBestSlotForTask(task, occupiedItems, placedMap, context, strategy) 
     }
   }
 
-  // 极端兜底（若所有网格受限，退回宽容搜索确保永不返回 null）
+  // 兜底搜索（若常规网格受限，退回宽容搜索保证返回有效时段）
   if (!bestCandidate) {
     for (let d = 0; d < 7; d++) {
       const dayOccupied = occupiedItems.filter((e) => e.dayIndex === d);
@@ -783,8 +783,8 @@ export function findNextConflictFreeSlot(task, confirmedEvents, context = {}, mi
  */
 export function splitIntoMicroTasks(task, confirmedEvents, context = {}) {
   const totalDur = task.durationMin || Math.max(45, (task.endMin || 900) - (task.startMin || 840));
-  const microDur = 30;
-  const remainDur = Math.max(30, totalDur - microDur);
+  const microDur = totalDur <= 45 ? 15 : 30;
+  const remainDur = Math.max(15, totalDur - microDur);
 
   const microTask = {
     ...task,

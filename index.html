@@ -60,11 +60,11 @@
             </div>
             <div class="pillar-item">
               <strong>先确认再写入，一键可撤回</strong>
-              <span>点击确认前正式日历零改动，写入生成防重复确认编号，随时无损还原</span>
+              <span>确认前不会改动您的正式日历，写入后生成确认编号，随时可一键还原</span>
             </div>
             <div class="pillar-item">
               <strong>三档智能分流，满额自动保护</strong>
-              <span>约八成日常操作由本地规则秒级处理，额度用完暂停大模型，规则守护不停机</span>
+              <span>约八成日常操作由本地规则快速处理，额度用完后只暂停深度模型，本地规则照常提醒，不会产生意外扣费</span>
             </div>
             <div class="pillar-item">
               <strong>宁夏算力生态，用量账单透明</strong>
@@ -79,7 +79,7 @@
           </div>
           <div class="login-meta-row">
             <span>试点载体：银川龙虾 AI-OPC 社区 50 人标杆</span>
-            <span>最小权限，日历数据不外传</span>
+            <span>标准日历协议同步，保护本地隐私</span>
           </div>
         </div>
       </div>
@@ -196,7 +196,7 @@
     <div id="degrade-banner" class="degrade-banner hidden">
       <div>
         <strong>满额保护模式已生效（本月 Token 额度已用完）：</strong>
-        已自动暂停深度规划大模型调用以避免额外扣费；本地排期规则仍 100% 正常提供冲突检查、基础排期、未完成任务三键改期与日终复盘（免 Token 消耗）。
+        额度用完后只暂停深度模型调用，不会产生意外扣费；本地排期规则照常提供冲突检查、基础排期、未完成任务三键处理与日终复盘（免 Token 消耗）。
       </div>
       <div style="display:flex; gap:8px; flex-shrink:0;">
         <button type="button" id="btn-banner-upgrade" class="btn btn-primary btn-sm">切换专业版 / 恢复额度</button>
@@ -274,7 +274,7 @@
                 三套排期方案对比
                 <span id="solve-time-pill" class="mini-badge mint tabular">本地求解耗时 1.2 ms</span>
               </h3>
-              <span class="panel-sub">切换方案时下方周历实时用虚线预览安排，点击确认前正式日程零变更</span>
+              <span class="panel-sub">切换方案时下方周历实时用虚线预览，确认前不会改动您的正式日程</span>
             </div>
             <div id="plans-grid" class="plans-grid"></div>
             <div id="confirm-bar" class="confirm-bar">
@@ -352,7 +352,7 @@
                 <div id="tomorrow-top3" class="tomorrow-list"></div>
               </div>
 
-              <div id="eod-summary-preview" style="margin-top: 12px; padding: 11px 13px; border-radius: 9px; background: var(--bg-canvas); border: 1px solid var(--border-light); font-size: 12px; color: var(--text-sub); line-height: 1.65; white-space: pre-line;"></div>
+              <div id="eod-summary-preview" style="margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #F6F7F4; font-size: 12px; color: var(--text-sub); line-height: 1.65; white-space: pre-line;"></div>
             </div>
           </div>
         </div>
@@ -413,7 +413,7 @@
               <div id="voucher-chart-svg"></div>
               <div id="voucher-result-grid" class="voucher-result-grid"></div>
               <div class="voucher-note">
-                按 2026-11-30 宁夏算力券新政企业聚合采购 20% 抵扣测算（单人另含 ¥2.2/月 通道与存储变动成本）：算力券仅抵扣推理算力费用，软件订阅费照常收取；满额保护机制确保重度使用也不亏本。
+                按 2026-11-30 宁夏算力券新政企业聚合采购 20% 抵扣测算（单人另含 ¥2.2/月 通道与存储变动成本）：算力券仅抵扣推理算力费用，软件订阅费照常收取；高强度使用下，月算力开销也明显低于订阅费。
               </div>
             </div>
           </div>
@@ -504,9 +504,12 @@
 
       <div id="llm-test-result" class="alert-status-box hidden"></div>
 
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top: 14px;">
-        <button type="button" id="btn-test-llm" class="btn btn-outline">测试接口连通性</button>
-        <button type="button" id="btn-save-llm" class="btn btn-primary">保存配置</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top: 14px; flex-wrap:wrap;">
+        <button type="button" id="btn-reset-llm" class="btn btn-ghost btn-sm">恢复默认设置</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="btn-test-llm" class="btn btn-outline">测试接口连通性</button>
+          <button type="button" id="btn-save-llm" class="btn btn-primary">保存配置</button>
+        </div>
       </div>
     </div>
   </div>
@@ -533,7 +536,7 @@
         </div>
         <div class="sync-step">
           <strong>3. 飞书 / 钉钉 / 企业微信开放日历（可选）</strong>
-          <p>仅通过官方 OAuth 日历授权范围（<code>calendar:calendar.event</code>）读写明确确认的时间块，绝不读取非授权聊天记录或私密会话。</p>
+          <p>通过官方 OAuth 日历授权范围（<code>calendar:calendar.event</code>）同步明确确认的时间块，只读写授权日历事件，保护手机与聊天本地隐私。</p>
         </div>
       </div>
 

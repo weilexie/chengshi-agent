@@ -202,7 +202,7 @@ export class TokenLedger {
     let alertText = '额度充足，本地规则与大模型智能分流正常运行。';
     if (usagePercent >= 100) {
       alertLevel = 'degraded';
-      alertText = '本月 Token 额度已用完：已开启满额保护模式，暂停深度规划大模型调用，本地排期规则的冲突检查、改期、提醒与日终复盘保持 100% 可用。';
+      alertText = '本月 Token 额度已用完：已开启满额保护模式，只暂停深度模型调用，不会产生意外扣费；本地排期规则照常提供冲突检查、改期、提醒与日终复盘。';
     } else if (usagePercent >= 90) {
       alertLevel = 'danger';
       alertText = '用量已达 90% 橙色预警：建议优先使用本地规则微调日程，接近上限时将自动切回规则保护模式，防止额外扣费。';
@@ -243,9 +243,13 @@ export class TokenLedger {
    * 宁夏算力券（2026-11-30 新政 20% 企业聚合抵扣）成本测算微计算器
    * 综合毛利率同步扣除单人 ¥2.2/月 通道与存储变动成本
    */
-  calculateVoucherEconomics({ activeUsers = 50, monthlyTokensWanPerUser = 108, unitPricePerMillion = 3.5, avgMonthlyFee = 44 }) {
-    const totalMillionTokens = (activeUsers * monthlyTokensWanPerUser) / 100; // 万 -> 百万
-    const rawMonthlyComputeCost = totalMillionTokens * unitPricePerMillion;
+  calculateVoucherEconomics({ activeUsers = 50, monthlyTokensWanPerUser = 108, unitPricePerMillion = 3.5, avgMonthlyFee = 44 } = {}) {
+    const safeUsers = Math.max(1, Number(activeUsers) || 50);
+    const safeTokens = Math.max(1, Number(monthlyTokensWanPerUser) || 108);
+    const safePrice = Math.max(0.1, Number(unitPricePerMillion) || 3.5);
+    const safeFee = Math.max(1, Number(avgMonthlyFee) || 44);
+    const totalMillionTokens = (safeUsers * safeTokens) / 100; // 万 -> 百万
+    const rawMonthlyComputeCost = totalMillionTokens * safePrice;
     const voucherDiscount = rawMonthlyComputeCost * VOUCHER_POLICY.discountRate;
     const netMonthlyComputeCost = rawMonthlyComputeCost - voucherDiscount;
 
@@ -253,14 +257,14 @@ export class TokenLedger {
     const netAnnualCost = netMonthlyComputeCost * 12;
     const annualSaved = rawAnnualCost - netAnnualCost;
 
-    const monthlyVarOpsCost = activeUsers * 2.2;
-    const monthlyRevenue = activeUsers * avgMonthlyFee;
+    const monthlyVarOpsCost = safeUsers * 2.2;
+    const monthlyRevenue = safeUsers * safeFee;
     const rawMarginRate = monthlyRevenue > 0 ? ((monthlyRevenue - rawMonthlyComputeCost - monthlyVarOpsCost) / monthlyRevenue) * 100 : 0;
     const netMarginRate = monthlyRevenue > 0 ? ((monthlyRevenue - netMonthlyComputeCost - monthlyVarOpsCost) / monthlyRevenue) * 100 : 0;
 
     return {
-      activeUsers,
-      monthlyTokensWanPerUser,
+      activeUsers: safeUsers,
+      monthlyTokensWanPerUser: safeTokens,
       totalMillionTokens: Number(totalMillionTokens.toFixed(1)),
       rawMonthlyComputeCost: Number(rawMonthlyComputeCost.toFixed(2)),
       voucherDiscount: Number(voucherDiscount.toFixed(2)),
@@ -268,8 +272,8 @@ export class TokenLedger {
       rawAnnualCost: Number(rawAnnualCost.toFixed(2)),
       netAnnualCost: Number(netAnnualCost.toFixed(2)),
       annualSaved: Number(annualSaved.toFixed(2)),
-      costPerUserRaw: Number((rawMonthlyComputeCost / Math.max(1, activeUsers)).toFixed(2)),
-      costPerUserNet: Number((netMonthlyComputeCost / Math.max(1, activeUsers)).toFixed(2)),
+      costPerUserRaw: Number((rawMonthlyComputeCost / safeUsers).toFixed(2)),
+      costPerUserNet: Number((netMonthlyComputeCost / safeUsers).toFixed(2)),
       rawMarginRate: Number(rawMarginRate.toFixed(1)),
       netMarginRate: Number(netMarginRate.toFixed(1))
     };

@@ -36,7 +36,7 @@ export async function callExternalPlanner(userPrompt, constraints, llmConfig) {
   const systemPrompt = [
     '你是“澄时”智能日程与任务管理助手的深度规划模块。',
     '请把用户目标拆解为 4 到 6 个可执行子任务，严格返回纯 JSON 对象：',
-    '{"tasks":[{"id":"t1","title":"任务名","durationMin":90,"location":"工作室","locationType":"base|local|intercity","category":"deep_work|prep|field|delivery","isDeepWork":true,"priority":1,"dependsOn":[],"deadlineDayIndex":4}]}',
+    '{"tasks":[{"id":"t1","title":"任务名","durationMin":90,"location":"工作室","locationType":"base 或 local 或 intercity","category":"deep_work/prep/field/delivery","isDeepWork":true,"priority":1,"dependsOn":[],"deadlineDayIndex":4}]}',
     '不得输出 JSON 以外的解释文本，durationMin 必须是 30 的倍数且在 30-180 之间，dependsOn 不能形成循环依赖。'
   ].join('\n');
 
